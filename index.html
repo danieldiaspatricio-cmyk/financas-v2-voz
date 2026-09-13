@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#020617">
+  <title>Finanças V2 — Captura de Voz</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;background:#f1f5f9;color:#0f172a;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;min-height:100vh;display:grid;place-items:center;padding:20px}.card{width:min(560px,100%);background:#fff;border:1px solid #dbe3ee;border-radius:22px;padding:26px;box-shadow:0 24px 60px rgba(15,23,42,.12)}.brand{font-weight:900;font-size:14px;letter-spacing:.03em}.brand b{color:#f59e0b}.mic{width:92px;height:92px;margin:24px auto 18px;border-radius:50%;display:grid;place-items:center;border:0;background:#020617;color:#fff;font-size:38px;cursor:pointer}.mic.listening{animation:pulse 1.2s infinite;background:#b91c1c}@keyframes pulse{50%{transform:scale(1.07);box-shadow:0 0 0 16px rgba(185,28,28,.12)}}h1{text-align:center;font-size:24px;margin:4px 0 8px}.help{text-align:center;color:#64748b;font-size:14px;line-height:1.5}.status{text-align:center;font-weight:800;margin-top:18px;min-height:22px}.transcript{margin-top:18px;padding:16px;border-radius:14px;background:#f8fafc;border:1px solid #e2e8f0;min-height:72px;line-height:1.5}.actions{display:flex;gap:10px;margin-top:16px}.btn{flex:1;border:1px solid #cbd5e1;border-radius:12px;padding:12px 14px;background:#fff;font-weight:800;cursor:pointer}.btn.primary{background:#020617;color:#fff;border-color:#020617}.error{color:#b91c1c}.ok{color:#047857}.small{font-size:12px;color:#64748b;text-align:center;margin-top:16px}</style>
+</head>
+<body>
+  <main class="card">
+    <div class="brand">FINANÇAS <b>V2</b></div>
+    <h1>Falar lançamento</h1>
+    <p class="help">Toque no microfone e fale uma receita ou despesa. O texto reconhecido será enviado de volta ao Finanças V2 para conferência.</p>
+    <button id="mic" class="mic" type="button" aria-label="Iniciar reconhecimento">🎙</button>
+    <div id="status" class="status">Pronto para ouvir.</div>
+    <div id="transcript" class="transcript">Ex.: “Gastei 120 reais de gasolina hoje, Daniel.”</div>
+    <div class="actions">
+      <button id="cancel" class="btn" type="button">Cancelar</button>
+      <button id="send" class="btn primary" type="button" disabled>Usar este texto</button>
+    </div>
+    <div class="small">O áudio não é enviado ao Finanças V2. A página devolve somente o texto reconhecido.</div>
+  </main>
+<script>
+(() => {
+  const params = new URLSearchParams(location.search);
+  const state = params.get('state') || '';
+  const mic = document.getElementById('mic');
+  const status = document.getElementById('status');
+  const transcript = document.getElementById('transcript');
+  const send = document.getElementById('send');
+  const cancel = document.getElementById('cancel');
+  let text = '';
+  let rec = null;
+
+  function setStatus(msg, cls='') { status.textContent = msg; status.className = 'status ' + cls; }
+  function deliver() {
+    if (!text || !window.opener) return;
+    window.opener.postMessage({type:'FINANCAS_V2_VOICE_RESULT', state, text}, '*');
+    setStatus('Texto enviado. Esta janela pode ser fechada.', 'ok');
+    setTimeout(() => window.close(), 500);
+  }
+
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) {
+    setStatus('Este navegador não oferece reconhecimento de voz. Abra esta página no Chrome ou Edge atualizado.', 'error');
+    mic.disabled = true;
+  } else {
+    rec = new SR(); rec.lang = 'pt-BR'; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
+    rec.onstart = () => { mic.classList.add('listening'); setStatus('Ouvindo...'); };
+    rec.onresult = e => {
+      let finalText = '', interim = '';
+      for (let i=e.resultIndex;i<e.results.length;i++) {
+        const t = e.results[i][0].transcript;
+        if (e.results[i].isFinal) finalText += t; else interim += t;
+      }
+      text = (finalText || interim).trim();
+      transcript.textContent = text || 'Ouvindo...';
+      send.disabled = !text;
+    };
+    rec.onerror = e => {
+      mic.classList.remove('listening');
+      const map = { 'not-allowed':'Acesso ao microfone negado. Permita o microfone para esta página.', 'no-speech':'Nenhuma fala foi detectada. Tente novamente.', 'audio-capture':'Nenhum microfone foi encontrado.', 'network':'Falha no serviço de reconhecimento de voz.' };
+      setStatus(map[e.error] || ('Erro: ' + e.error), 'error');
+    };
+    rec.onend = () => { mic.classList.remove('listening'); if (text) setStatus('Texto reconhecido. Confirme para enviar.', 'ok'); };
+    mic.onclick = () => { text=''; transcript.textContent='Ouvindo...'; send.disabled=true; try{rec.start()}catch(e){setStatus('Não foi possível iniciar o microfone.', 'error')} };
+  }
+  send.onclick = deliver;
+  cancel.onclick = () => window.close();
+})();
+</script>
+</body>
+</html>
