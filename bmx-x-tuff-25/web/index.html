@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Viking X Tuff 25</title>
+<meta name="claude:search" content="Jogo 3D de mountain bike em terceira pessoa. O ciclista desce trilhas de terra na montanha com a bicicleta Viking X Tuff 25, salta rampas e faz backflip, 360, superman e tabletop. Tem três pistas, cores de quadro, controles de toque para tablet e teclado. Downhill, freeride, BMX, bike game.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#17191c">
+<style>
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:#17191c;color:#fff;color-scheme:dark;font:500 16px/1.4 Roboto,"Helvetica Neue",Arial,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
+#vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 48%,transparent 58%,rgba(8,8,10,.42))}
+#load{position:fixed;inset:0;display:grid;place-items:center;padding:24px;text-align:center;background:#17191c;font-size:20px}
+body[data-mode] #load{display:none}
+h1,h2,.n,#play,#count,#trick{font-family:"Roboto Condensed","sans-serif-condensed","Arial Narrow",Roboto,sans-serif;font-style:italic;font-weight:900}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.scr{position:fixed;inset:0;display:none}
+[data-mode=menu] #menu,[data-mode=pause] #pause,[data-mode=done] #done,[data-mode=ride] #hud{display:block}
+
+#menu>div{position:absolute;inset:0 auto 0 0;width:min(430px,100%);padding:clamp(14px,3.5vh,34px) 28px;display:flex;flex-direction:column;gap:clamp(8px,1.9vh,16px);overflow-y:auto;touch-action:pan-y;background:#17191c;clip-path:polygon(0 0,100% 0,calc(100% - 40px) 100%,0 100%);padding-right:62px}
+h1{margin:0;font-size:clamp(34px,8.5vh,58px);line-height:.9}
+#tracks{display:grid;gap:7px}
+#tracks button{display:grid;text-align:left;padding:9px 14px;background:#2a2d32;border-radius:4px;line-height:1.3}
+#tracks b{font-size:18px}#tracks span{font-size:14px;color:#d3d6da}#tracks em{font-style:normal;font-size:13px;color:#aeb3ba}
+#tracks [aria-checked=true]{background:#e8480c}#tracks [aria-checked=true] :is(span,em){color:#fff}
+#paints{display:flex;gap:4px;flex-wrap:wrap;margin-left:-5px}
+#paints button{width:46px;height:46px;padding:0;background:none;border-radius:50%;display:grid;place-items:center}
+#paints button::before{content:"";width:32px;height:32px;border-radius:50%;background:var(--c);border:2px solid #7b8088}
+#paints [aria-checked=true]::before{border-color:#17191c;box-shadow:0 0 0 3px #fff}
+#play{background:#fff;color:#17191c;font-size:27px;padding:10px;border-radius:4px;flex:none}
+.row{display:flex;gap:8px}.row button,.box button{flex:1;min-height:44px;background:#2a2d32;border-radius:4px;font-size:14px;padding:6px 10px}
+.keys{margin:0;font-size:13px;color:#c3c7cc}
+
+#hud{pointer-events:none}#hud button,#zone{pointer-events:auto}
+.top{position:absolute;top:14px;left:20px;right:20px;display:flex;align-items:flex-start;gap:26px;text-shadow:0 1px 5px #000a}
+.top div{display:grid;line-height:1.1}.top small{font-size:14px}.n{font-size:31px;font-variant-numeric:tabular-nums}
+#pz{margin-left:auto;width:52px;height:52px;border-radius:50%;background:#17191c99;display:grid;place-items:center}
+#prog{position:absolute;top:0;left:0;right:0;height:5px;background:#0005}#bar{height:100%;background:#e8480c;transform-origin:0 0;transform:scaleX(0)}
+.sp{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);text-align:center;text-shadow:0 2px 8px #000a;line-height:.9}.sp .n{font-size:58px}.sp small{font-size:15px}
+#count{position:absolute;inset:0;display:grid;place-items:center;font-size:min(30vh,150px);text-shadow:0 4px 24px #0009;padding-bottom:16vh}
+#trick{position:absolute;top:19%;left:8%;right:8%;text-align:center;font-size:clamp(23px,5.4vh,42px);line-height:1.1;text-shadow:0 2px 12px #000b;opacity:0}#trick span{display:block;color:#ffb45e}
+#trick.go{animation:pop 1.9s both}@keyframes pop{0%{opacity:0;transform:scale(1.35)}10%,72%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-14px)}}
+#zone{position:absolute;left:0;bottom:0;width:42%;height:68%;touch-action:none}
+#stick{position:absolute;left:30px;bottom:26px;width:150px;height:150px;border-radius:50%;border:2px solid #fff8;background:#17191c4d;display:grid;place-items:center;opacity:.75}#stick.on{opacity:1}
+#knob{width:62px;height:62px;border-radius:50%;background:#fffd}
+.pad{position:absolute;right:22px;bottom:22px;width:310px;height:262px}
+.pad button{position:absolute;border-radius:50%;width:80px;height:80px;background:#17191c8c;border:2px solid #fff9;font-size:14px;font-weight:700;padding:0;line-height:1.1;touch-action:none}
+.pad .on{background:#fff!important;color:#17191c}
+.pad [data-k=pedal]{width:122px;height:122px;right:0;bottom:0;background:#e8480cd9;font-size:19px}
+.pad [data-k=brake]{right:134px;bottom:0}.pad [data-k=jump]{width:92px;height:92px;right:118px;bottom:88px;font-size:17px}
+.pad .t{width:74px;height:74px;font-size:13px;opacity:.5}.air .pad .t{opacity:1;background:#e8480cd9}
+.pad [data-k=hands]{right:222px;bottom:112px}.pad [data-k=table]{right:146px;bottom:188px}.pad [data-k=sup]{right:44px;bottom:146px}
+.box{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,calc(100% - 32px));max-height:calc(100% - 20px);overflow:auto;background:#17191cf2;padding:26px;border-radius:6px;display:grid;gap:14px}
+#done .box{top:auto;bottom:22px;transform:translateX(-50%)}
+h2{margin:0;font-size:34px;line-height:1.05}.box p{margin:0;color:#d3d6da}.res{display:flex;gap:36px}.res div{display:grid}.res .n{font-size:42px;line-height:1.1}
+.box .main{background:#e8480c;font-weight:700;font-size:16px}
+@media(orientation:portrait){#menu>div{inset:auto 0 0 0;width:100%;max-height:66%;clip-path:none;padding:20px}.pad{transform:scale(.8);transform-origin:100% 100%;right:10px}#stick{width:116px;height:116px;left:12px}#knob{width:50px;height:50px}.sp{bottom:auto;top:78px;left:auto;right:20px;transform:none}.sp .n{font-size:42px}.top{gap:16px}.n{font-size:24px}}
+@media(max-height:430px) and (orientation:landscape){.pad{transform:scale(.84);transform-origin:100% 100%}#stick{width:124px;height:124px}.keys{display:none}#tracks span{display:none}#tracks button{padding:6px 14px}.box{padding:16px;gap:9px}}
+@media(pointer:fine){.pad{opacity:.55}}
+@media(prefers-reduced-motion:reduce){#trick.go{animation-timing-function:steps(1)}}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas><div id="vig"></div><div id="load">Preparando a trilha…</div>
+
+<div id="menu" class="scr"><div>
+<h1>Viking<br>X Tuff 25</h1>
+<div id="tracks" role="radiogroup" aria-label="Trilha"></div>
+<div id="paints" role="radiogroup" aria-label="Cor da bicicleta"></div>
+<button id="play" type="button">Descer a trilha</button>
+<div class="row"><button id="snd" type="button"></button><button id="ql" type="button"></button></div>
+<p class="keys">No ar, puxe o direcional para baixo e gire um backflip; para o lado, um 360. Solte a manobra antes de pousar. No teclado: setas, espaço, J, K e L.</p>
+</div></div>
+
+<div id="hud" class="scr">
+<div id="prog"><div id="bar"></div></div>
+<div class="top"><div><small>Tempo</small><span id="tm" class="n">0:00,00</span></div><div><small>Pontos</small><span id="sc" class="n">0</span></div><button id="pz" type="button" aria-label="Pausar"><svg width="20" height="20" fill="#fff"><path d="M3 2h5v16H3zM12 2h5v16h-5z"/></svg></button></div>
+<div id="trick" aria-live="polite"></div><div id="count"></div>
+<div class="sp"><span id="spd" class="n">0</span><br><small>km/h</small></div>
+<div id="zone"><div id="stick"><div id="knob"></div></div></div>
+<div class="pad"><button type="button" class="t" data-k="hands">Sem<br>mãos</button><button type="button" class="t" data-k="table">Table-<br>top</button><button type="button" class="t" data-k="sup">Super-<br>man</button><button type="button" data-k="jump">Pular</button><button type="button" data-k="brake">Freio</button><button type="button" data-k="pedal">Pedalar</button></div>
+</div>
+
+<div id="pause" class="scr"><div class="box"><h2>Pausado</h2><button id="go" class="main" type="button">Continuar</button><div class="row"><button id="again" type="button">Recomeçar</button><button id="quit" type="button">Menu</button></div></div></div>
+<div id="done" class="scr"><div class="box"><h2 id="rTitle"></h2><div class="res"><div><span>Tempo</span><span id="rTime" class="n"></span></div><div><span>Pontos</span><span id="rScore" class="n"></span></div></div><p id="rMore"></p><div class="row"><button id="again2" class="main" type="button">Descer de novo</button><button id="quit2" type="button">Menu</button></div></div></div>
+
+<script src="three.min.js"></script>
+<script src="world.js"></script>
+<script src="rider.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
