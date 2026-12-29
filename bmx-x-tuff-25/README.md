@@ -1,6 +1,6 @@
 # Viking X Tuff 25
 
-Jogo 3D de mountain bike em terceira pessoa. Três trilhas, rampas, saltos, manobras e controles de toque.
+Jogo 3D de mountain bike em terceira pessoa. Cinco trilhas (uma na neve com lago congelado e uma noturna), rampas, saltos, manobras e controles de toque.
 
 - `VikingXTuff25.apk`: instalador para Android 7 ou mais novo. Funciona sem internet.
 - `web/`: o jogo. Abra `index.html` em um navegador.
@@ -16,6 +16,16 @@ Jogo 3D de mountain bike em terceira pessoa. Três trilhas, rampas, saltos, mano
 | Backflip / frontflip, no ar | direcional para baixo / cima | ↓ / ↑ |
 | 360, no ar | direcional para o lado | ← → |
 | Superman, tabletop, sem as mãos | botões laranja | J, K, L |
+
+## Imagem
+
+Tudo é gerado por código, sem fotos nem modelos baixados. Técnicas e onde ficam:
+
+- `world.js`: texturas PBR por ruído, normais, rugosidade, oclusão, instanciamento por blocos com nível de detalhe, céu HDR, neve com dispersão de luz, sulco do pneu, lago com reflexo planar.
+- `post.js`: HDR, bloom, luz volumétrica, desfoque de movimento, correção de cor.
+- `rider.js`: bicicleta, ciclista e os dois capacetes.
+
+O botão Gráficos tem três níveis. No automático, o jogo reduz a resolução e depois os efeitos se o aparelho não acompanhar.
 
 ## Gerar o APK
 

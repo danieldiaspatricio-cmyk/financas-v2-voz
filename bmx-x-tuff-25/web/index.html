@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Viking X Tuff 25</title>
-<meta name="claude:search" content="Jogo 3D de mountain bike em terceira pessoa. O ciclista desce trilhas de terra na montanha com a bicicleta Viking X Tuff 25, salta rampas e faz backflip, 360, superman e tabletop. Tem três pistas, cores de quadro, controles de toque para tablet e teclado. Downhill, freeride, BMX, bike game.">
+<meta name="claude:search" content="Jogo 3D de mountain bike em terceira pessoa. O ciclista desce trilhas de terra na montanha com a bicicleta Viking X Tuff 25, salta rampas e faz backflip, 360, superman e tabletop. Tem cinco pistas, uma na neve com lago congelado e uma noturna, cores de quadro, controles de toque para tablet e teclado. Downhill, freeride, BMX, bike game.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#17191c">
 <style>
@@ -11,6 +11,7 @@
 html,body{height:100%}
 body{margin:0;overflow:hidden;background:#17191c;color:#fff;color-scheme:dark;font:500 16px/1.4 Roboto,"Helvetica Neue",Arial,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
 #gl{position:fixed;inset:0;width:100%;height:100%;display:block}
+[hidden]{display:none!important}button:disabled{opacity:.45}
 #vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 48%,transparent 58%,rgba(8,8,10,.42))}
 #load{position:fixed;inset:0;display:grid;place-items:center;padding:24px;text-align:center;background:#17191c;font-size:20px}
 body[data-mode] #load{display:none}
@@ -23,8 +24,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #menu>div{position:absolute;inset:0 auto 0 0;width:min(430px,100%);padding:clamp(14px,3.5vh,34px) 28px;display:flex;flex-direction:column;gap:clamp(8px,1.9vh,16px);overflow-y:auto;touch-action:pan-y;background:#17191c;clip-path:polygon(0 0,100% 0,calc(100% - 40px) 100%,0 100%);padding-right:62px}
 h1{margin:0;font-size:clamp(34px,8.5vh,58px);line-height:.9}
 #tracks{display:grid;gap:7px}
-#tracks button{display:grid;text-align:left;padding:9px 14px;background:#2a2d32;border-radius:4px;line-height:1.3}
-#tracks b{font-size:18px}#tracks span{font-size:14px;color:#d3d6da}#tracks em{font-style:normal;font-size:13px;color:#aeb3ba}
+#tracks button{display:grid;grid-template-columns:auto 1fr;column-gap:10px;text-align:left;padding:9px 14px;background:#2a2d32;border-radius:4px;line-height:1.3}
+#tracks b{font-size:18px}#tracks span{font-size:14px;color:#d3d6da}#tracks span{grid-area:2/1/3/3}#tracks em{text-align:right;align-self:center;font-style:normal;font-size:13px;color:#aeb3ba}
 #tracks [aria-checked=true]{background:#e8480c}#tracks [aria-checked=true] :is(span,em){color:#fff}
 #paints{display:flex;gap:4px;flex-wrap:wrap;margin-left:-5px}
 #paints button{width:46px;height:46px;padding:0;background:none;border-radius:50%;display:grid;place-items:center}
@@ -32,7 +33,7 @@ h1{margin:0;font-size:clamp(34px,8.5vh,58px);line-height:.9}
 #paints [aria-checked=true]::before{border-color:#17191c;box-shadow:0 0 0 3px #fff}
 #play{background:#fff;color:#17191c;font-size:27px;padding:10px;border-radius:4px;flex:none}
 .row{display:flex;gap:8px}.row button,.box button{flex:1;min-height:44px;background:#2a2d32;border-radius:4px;font-size:14px;padding:6px 10px}
-.keys{margin:0;font-size:13px;color:#c3c7cc}
+.four{display:grid;grid-template-columns:1fr 1fr;flex:none}.keys{margin:0;font-size:13px;color:#c3c7cc}
 
 #hud{pointer-events:none}#hud button,#zone{pointer-events:auto}
 .top{position:absolute;top:14px;left:20px;right:20px;display:flex;align-items:flex-start;gap:26px;text-shadow:0 1px 5px #000a}
@@ -71,7 +72,7 @@ h2{margin:0;font-size:34px;line-height:1.05}.box p{margin:0;color:#d3d6da}.res{d
 <div id="tracks" role="radiogroup" aria-label="Trilha"></div>
 <div id="paints" role="radiogroup" aria-label="Cor da bicicleta"></div>
 <button id="play" type="button">Descer a trilha</button>
-<div class="row"><button id="snd" type="button"></button><button id="ql" type="button"></button></div>
+<div class="row four"><button id="hm" type="button"></button><button id="snd" type="button"></button><button id="ql" type="button"></button><button id="cg" type="button"></button></div>
 <p class="keys">No ar, puxe o direcional para baixo e gire um backflip; para o lado, um 360. Solte a manobra antes de pousar. No teclado: setas, espaço, J, K e L.</p>
 </div></div>
 
@@ -90,6 +91,7 @@ h2{margin:0;font-size:34px;line-height:1.05}.box p{margin:0;color:#d3d6da}.res{d
 <script src="three.min.js"></script>
 <script src="world.js"></script>
 <script src="rider.js"></script>
+<script src="post.js"></script>
 <script src="game.js"></script>
 </body>
 </html>
