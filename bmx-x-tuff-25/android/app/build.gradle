@@ -7,8 +7,8 @@ android {
         applicationId 'br.xtuff.bike'
         minSdk 24
         targetSdk 35
-        versionCode 2
-        versionName '2.0'
+        versionCode 3
+        versionName '3.0'
     }
     // O jogo é o mesmo da versão para navegador
     sourceSets { main { assets.srcDirs = ['../../web'] } }
