@@ -1,6 +1,6 @@
 # Viking X Tuff 25
 
-Jogo 3D de mountain bike em terceira pessoa. Cinco trilhas (uma na neve com lago congelado e uma noturna), rampas, saltos, manobras e controles de toque.
+Jogo 3D de mountain bike em terceira pessoa. Joga-se sozinho, em dois no mesmo aparelho ou em até quatro no mesmo Wi-Fi. Cinco trilhas (uma na neve com lago congelado e uma noturna), rampas, saltos, manobras e controles de toque.
 
 - `VikingXTuff25.apk`: instalador para Android 7 ou mais novo. Funciona sem internet.
 - `web/`: o jogo. Abra `index.html` em um navegador.
@@ -16,13 +16,22 @@ Jogo 3D de mountain bike em terceira pessoa. Cinco trilhas (uma na neve com lago
 | Backflip / frontflip, no ar | direcional para baixo / cima | ↓ / ↑ |
 | 360, no ar | direcional para o lado | ← → |
 | Turbo, só nas elétricas (segure) | Turbo | Shift |
-| Superman, tabletop, sem as mãos | botões laranja | J, K, L |
+| Manobras, no ar | três botões laranja, escolhidos na loja | J, K, L |
 
 ## Piloto, pontos e lojas
 
 O piloto pode ser masculino ou feminino. Cada manobra soma pontos na carteira na hora do pouso, e eles compram bicicletas, roupas, capacetes e proteção. Não há dinheiro de verdade. Tocar em um item experimenta; só o que foi comprado vai para a trilha. Tudo fica salvo no aparelho.
 
 A REVR V5 Pro elétrica já vem liberada. O turbo gasta a bateria, que recarrega ao frear, descer sem pedalar e acertar manobras. Os itens e preços ficam em `CATALOG`, em `web/rider.js`.
+
+## Manobras
+
+São nove; três já vêm liberadas. As de segurar (como Superman) precisam ser soltas antes do pouso. As de giro (barspin, tailwhip, bike flip) dão uma volta por toque e precisam terminar antes do pouso.
+
+## Desafio
+
+- **Neste aparelho:** dois jogadores descem em turnos contra o fantasma um do outro. Vence o melhor tempo ou a melhor pontuação.
+- **Mesmo Wi-Fi** (só no aplicativo): um cria a sala, os outros tocam nela, e todos correm ao vivo. Não passa pela internet e não há bate-papo. O anfitrião anuncia a sala por UDP (porta 47825) e os convidados entram por TCP; ver `LanLink.java` e a seção de rede em `web/game.js`. Redes que isolam os aparelhos, como as de visitantes, não funcionam.
 
 ## Imagem
 

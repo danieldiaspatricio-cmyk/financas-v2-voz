@@ -188,8 +188,19 @@ const CATALOG = {
     { id: 'basico', name: 'Básico preto', info: 'Joelheira, cotoveleira, luva e tênis.', price: 0, sw: ['#15161a', '#24262a'], armor: 0x15161a, glove: 0x24262a, shoe: 0x232428, tough: 0 },
     { id: 'verm', name: 'Trilha vermelho', info: 'Aguenta pousos 6% mais fortes.', price: 2500, sw: ['#c3141c', '#15161a'], armor: 0x15161a, glove: 0xa81219, shoe: 0xa81219, acc: 0xc3141c, tough: .06 },
     { id: 'branco', name: 'Corrida branco', info: 'Aguenta pousos 12% mais fortes.', price: 6000, sw: ['#e8eaec', '#1ba9ea'], armor: 0xdfe2e5, glove: 0xdfe2e5, shoe: 0xdfe2e5, acc: 0x1ba9ea, tough: .12 },
-    { id: 'pro', name: 'Profissional ouro', info: 'Aguenta pousos 20% mais fortes.', price: 12000, sw: ['#d8a21c', '#121315'], armor: 0x121315, glove: 0x121315, shoe: 0x121315, acc: 0xd8a21c, tough: .2 }]
+    { id: 'pro', name: 'Profissional ouro', info: 'Aguenta pousos 20% mais fortes.', price: 12000, sw: ['#d8a21c', '#121315'], armor: 0x121315, glove: 0x121315, shoe: 0x121315, acc: 0xd8a21c, tough: .2 }],
+  man: [ // hold: segura o botão; spin: segundos por giro completo
+    { id: 'hands', name: 'Sem as mãos', short: 'Sem<br>mãos', info: 'Segure para soltar o guidão.', price: 0, sw: ['#e8480c', '#fff'], pts: 250, hold: 1 },
+    { id: 'table', name: 'Tabletop', short: 'Table-<br>top', info: 'Deita a bike de lado.', price: 0, sw: ['#e8480c', '#ffb45e'], pts: 250, hold: 1 },
+    { id: 'sup', name: 'Superman', short: 'Super-<br>man', info: 'Corpo esticado para trás.', price: 0, sw: ['#e8480c', '#1ba9ea'], pts: 250, hold: 1 },
+    { id: 'nofoot', name: 'No-foot', short: 'No-<br>foot', info: 'Tira os dois pés dos pedais.', price: 1500, sw: ['#3fa51e', '#fff'], pts: 350, hold: 1 },
+    { id: 'barspin', name: 'Barspin', short: 'Bar-<br>spin', info: 'O guidão dá uma volta completa.', price: 3000, sw: ['#3fa51e', '#d6f21a'], pts: 550, spin: .42 },
+    { id: 'cancan', name: 'Can-can', short: 'Can-<br>can', info: 'Uma perna passa por cima do quadro.', price: 4000, sw: ['#5b2391', '#f0439a'], pts: 500, hold: 1 },
+    { id: 'seat', name: 'Superman seat grab', short: 'Seat<br>grab', info: 'Superman com uma mão no banco.', price: 7000, sw: ['#5b2391', '#1ba9ea'], pts: 750, hold: 1 },
+    { id: 'whip', name: 'Tailwhip', short: 'Tail-<br>whip', info: 'A bike gira em volta do guidão. Só em salto alto.', price: 10000, sw: ['#c3141c', '#ffb45e'], pts: 1000, spin: .66 },
+    { id: 'bflip', name: 'Bike flip', short: 'Bike<br>flip', info: 'Solta a bike, ela gira sozinha e você pega de volta.', price: 18000, sw: ['#121315', '#d8a21c'], pts: 1500, spin: .86 }]
 };
+const HOLDS = CATALOG.man.filter(i => i.hold).map(i => i.id);
 const itemOf = (k, id) => CATALOG[k].find(i => i.id === id) || CATALOG[k][0];
 
 class Rider {
@@ -266,11 +277,13 @@ class Rider {
   ik(a, b, l1, l2, pole) { const d = b.clone().sub(a); let l = d.length(); const mx = (l1 + l2) * .998; if (l > mx) { b.copy(a).addScaledVector(d, mx / l); l = mx; } d.normalize(); const x = (l1 * l1 - l2 * l2 + l * l) / (2 * l), h = Math.sqrt(Math.max(0, l1 * l1 - x * x)), n = pole.clone().addScaledVector(d, -pole.dot(d)).normalize(); return a.clone().addScaledVector(d, x).addScaledVector(n, h); }
   /* s: {crouch, steer, lean, superman, hands, table, crash, time, look} */
   pose(bike, s) {
-    bike.g.updateMatrix(); bike.st.updateMatrix(); const W = Math.sin(s.time * 17), su = s.superman, cr = s.crash, bob = s.pedal * Math.sin(bike.ca * 2) * .012;
+    bike.g.updateMatrix(); bike.st.updateMatrix(); const W = Math.sin(s.time * 17), su = Math.max(s.superman, s.seat || 0), rw = s.rk ? clamp(Math.sin(Math.PI * s.rp) * 2.4, 0, 1) : 0, wb = s.rk === 'barspin' ? rw : 0, ww = s.rk === 'whip' ? rw : 0, wf = s.rk === 'bflip' ? rw : 0, nf = s.nofoot || 0, cc = s.cancan || 0, cr = s.crash, bob = s.pedal * Math.sin(bike.ca * 2) * .012;
     const pel = V3(s.lean * .05 + s.pedal * Math.sin(bike.ca) * .018, .965 - s.crouch * .17 + bob, .33 + s.crouch * .07);
     const che = V3(s.lean * .1, 1.335 - s.crouch * .2 + bob, -.035 + s.crouch * .0);
     if (bike.seat) { const y = pel.y; pel.y = Math.max(bike.seat, y - .03); che.y += (pel.y - y) * .6; }
     this.hair.rotation.x = -.06 - Math.acos(clamp((che.y - pel.y) / che.distanceTo(pel), -1, 1)) - Math.min(.35, s.speed * .025) + Math.sin(s.time * 9) * .05 * Math.min(1, s.speed * .2); this.hair.rotation.z = -s.steer * .25 + Math.sin(s.time * 6.3) * .04;
+    if (wb || ww || wf) { const h = wb * .06 + ww * .2 + wf * .44; pel.y += h; che.y += h + wb * .03; pel.z -= wf * .1; }
+    if (nf || cc) { pel.y += nf * .06 + cc * .05; pel.x += cc * .05; }
     if (s.table) { pel.x += s.table * .1; che.x += s.table * .06; }
     if (su) { pel.lerp(V3(0, 1.36, .56), su); che.lerp(V3(0, 1.4, .06), su); }
     if (s.hands) { che.lerp(V3(0, 1.46, .1), s.hands); }
@@ -281,13 +294,14 @@ class Rider {
     for (const i of [0, 1]) {
       const sg = i ? -1 : 1, l = this.leg[i], a = this.arm[i];
       const hip = L(sg * .088, -.035, .01), foot = bike.pedal(i).applyMatrix4(bike.g.matrix).add(V3(0, .035, .015));
-      if (su) foot.lerp(V3(sg * .13, 1.3 + W * .01 * sg, 1.42), su); if (cr) foot.lerp(V3(sg * .3, .3 + .15 * Math.sin(s.time * 9 + i * 2), .25 + .35 * Math.cos(s.time * 8 + i * 3)), cr);
-      const ank = foot.clone().add(V3(0, .075, .045)); const kn = this.ik(hip, ank, .435, .435, V3(sg * .42, .25, -1)); foot.copy(ank).add(V3(0, -.075, -.045));
+      if (su) foot.lerp(V3(sg * .13, 1.3 + W * .01 * sg, 1.42), su); if (nf) foot.lerp(V3(sg * .66, .74 + W * .01, .3), nf); if (cc && !i) { foot.lerp(V3(-.6, .98, -.12), cc); foot.y += Math.sin(cc * Math.PI) * .3; } if (ww) foot.lerp(V3(sg * .17, .98, .12), ww); if (wf) foot.lerp(V3(sg * .2, 1.14, .08), wf); if (cr) foot.lerp(V3(sg * .3, .3 + .15 * Math.sin(s.time * 9 + i * 2), .25 + .35 * Math.cos(s.time * 8 + i * 3)), cr);
+      const ank = foot.clone().add(V3(0, .075, .045)); const kn = this.ik(hip, ank, .435, .435, V3(sg * (.42 + (ww + wf) * .5), .25, -1)); foot.copy(ank).add(V3(0, -.075, -.045));
       l.hip.position.copy(hip); this.between(l.th, hip, kn); l.kn.position.copy(kn); this.between(l.sh, kn, ank); l.foot.position.copy(foot); l.foot.rotation.set(su * 1.2 + (s.pedal ? .12 * Math.sin(bike.ca) * sg : -.08), -sg * .12, 0); this.orientPad(l.pad, kn, hip, ank);
       const sho = L(sg * this.sw, .452, .0), hd = bike.grips[i ? 0 : 1].clone().applyMatrix4(bike.st.matrix).applyMatrix4(bike.g.matrix), grip = hd.clone(); hd.add(V3(0, .012, .03));
+      if (s.seat && !i) hd.lerp(V3(.07, .80, .22), s.seat); if (wb) hd.lerp(V3(sg * .42, 1.27, -.2), wb); if (wf) hd.lerp(V3(sg * .5, 1.62, -.3), wf);
       if (s.hands) hd.lerp(V3(sg * .74, 1.62 + W * .012, .0), s.hands); if (cr) hd.lerp(V3(sg * .5, 1.5 + .2 * Math.sin(s.time * 11 + i * 2), -.35 + .2 * Math.cos(s.time * 10)), cr);
       const el = this.ik(sho, hd, .3, .29, V3(sg * 1, .28 - s.hands, .35)); a.s.position.copy(sho); this.between(a.up, sho, el); a.el.position.copy(el); this.between(a.fo, el, hd); this.orientPad(a.pad, el, sho, hd, true);
-      a.hand.position.copy(hd).add(V3(0, 0, -.022)); a.hand.quaternion.copy(bike.g.quaternion).multiply(bike.st.quaternion); if (s.hands > .1 || cr) a.hand.quaternion.setFromUnitVectors(V3(0, 0, -1), hd.clone().sub(el).normalize());
+      a.hand.position.copy(hd).add(V3(0, 0, -.022)); a.hand.quaternion.copy(bike.g.quaternion).multiply(bike.st.quaternion); if (s.hands > .1 || cr || wb > .3 || wf > .3 || s.seat > .3 && !i) a.hand.quaternion.setFromUnitVectors(V3(0, 0, -1), hd.clone().sub(el).normalize());
     }
   }
   orientPad(p, j, a, b, back) { const up = a.clone().sub(b).normalize(), out = j.clone().multiplyScalar(2).sub(a).sub(b); if (out.lengthSq() < 1e-6) out.set(0, 0, -1); out.addScaledVector(up, -out.dot(up)).normalize(); const z = out.negate(), x = up.clone().cross(z); p.position.copy(j); p.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, up, z)); }

@@ -1,19 +1,48 @@
 package br.xtuff.bike;
 
 import android.app.Activity;
+import android.content.Context;
 import android.graphics.Color;
+import android.net.wifi.WifiManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
-/** Mostra o jogo (assets/index.html) em tela cheia. Não usa internet. */
+import org.json.JSONObject;
+
+/** Mostra o jogo (assets/index.html) em tela cheia. A rede só é usada na corrida por Wi-Fi local. */
 public class MainActivity extends Activity {
     private WebView web;
+    private WifiManager.MulticastLock wifi;
+    private final LanLink lan = new LanLink((type, id, data) -> runOnUiThread(() -> {
+        if (web != null) web.evaluateJavascript("window.lanEvent&&lanEvent('" + type + "'," + id + "," + JSONObject.quote(data) + ")", null);
+    }));
+
+    /** Ponte usada pelo jogo; a página carregada é sempre a do próprio aplicativo. */
+    private final class Bridge {
+        @JavascriptInterface public void host(String name) { listen(false); lan.host(name); }
+        @JavascriptInterface public void search() { listen(true); lan.search(); }
+        @JavascriptInterface public void join(String addr) { listen(false); lan.join(addr); }
+        @JavascriptInterface public void send(int id, int except, String text) { lan.send(id, except, text); }
+        @JavascriptInterface public void lock(boolean on) { lan.lock(on); }
+        @JavascriptInterface public void stop() { listen(false); lan.stop(); }
+    }
+
+    /** Alguns aparelhos só recebem o anúncio das salas com esta trava ligada. */
+    private synchronized void listen(boolean on) {
+        if (wifi == null) {
+            WifiManager w = (WifiManager) getApplicationContext().getSystemService(Context.WIFI_SERVICE);
+            if (w == null) return;
+            wifi = w.createMulticastLock("xtuff"); wifi.setReferenceCounted(false);
+        }
+        if (on) wifi.acquire(); else if (wifi.isHeld()) wifi.release();
+    }
 
     @Override
     protected void onCreate(Bundle state) {
@@ -39,6 +68,7 @@ public class MainActivity extends Activity {
                 return true;
             }
         });
+        web.addJavascriptInterface(new Bridge(), "Lan");
         setContentView(web);
         web.loadUrl("file:///android_asset/index.html");
     }
@@ -58,7 +88,7 @@ public class MainActivity extends Activity {
 
     @Override protected void onPause() { web.onPause(); super.onPause(); }
     @Override protected void onResume() { super.onResume(); web.onResume(); }
-    @Override protected void onDestroy() { web.destroy(); super.onDestroy(); }
+    @Override protected void onDestroy() { listen(false); lan.stop(); web.destroy(); web = null; super.onDestroy(); }
 
     @Override
     @SuppressWarnings("deprecation")
