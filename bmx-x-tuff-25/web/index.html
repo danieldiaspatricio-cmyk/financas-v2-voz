@@ -24,10 +24,12 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 
 #menu>div,#shop>div,#duel>div{position:absolute;inset:0 auto 0 0;width:min(430px,100%);padding:clamp(14px,3.5vh,34px) 28px;display:flex;flex-direction:column;gap:clamp(8px,1.9vh,16px);overflow-y:auto;touch-action:pan-y;background:#17191c;clip-path:polygon(0 0,100% 0,calc(100% - 40px) 100%,0 100%);padding-right:62px}
 h1{margin:0;font-size:clamp(30px,6vh,44px);line-height:.95;white-space:nowrap}
-#tracks{display:grid;gap:7px}
-#tracks button{display:grid;grid-template-columns:auto 1fr;column-gap:10px;text-align:left;padding:7px 14px;background:#2a2d32;border-radius:4px;line-height:1.3}
-#tracks b{font-size:18px}#tracks span{font-size:14px;color:#d3d6da}#tracks span{grid-area:2/1/3/3}#tracks [aria-checked=false] span{display:none}#tracks em{text-align:right;align-self:center;font-style:normal;font-size:13px;color:#aeb3ba}
-#tracks [aria-checked=true]{background:#e8480c}#tracks [aria-checked=true] :is(span,em){color:#fff}
+#tracks{display:grid;grid-template-columns:52px 1fr 52px;background:#2a2d32;border-radius:4px;overflow:hidden;flex:none;touch-action:pan-y}
+#tracks button{display:grid;place-items:center;background:#3b3f46}#tracks button:active{background:#e8480c}#tracks button:focus-visible{outline-offset:-3px}
+#tcard{display:grid;gap:1px;padding:9px 6px 10px;text-align:center;line-height:1.3;min-height:100px;align-content:center;font-size:14px;color:#d3d6da;font-variant-numeric:tabular-nums}
+#tcard b{font-size:23px;line-height:1.15;color:#fff}#tcard em{font-style:normal;color:#ffb45e}
+#dots{display:flex;gap:6px;justify-content:center;margin-top:6px}#dots i{width:7px;height:7px;border-radius:50%;background:#6a7079}#dots .on{background:#fff;width:20px;border-radius:4px}
+#tcard.in>:not(#dots){animation:tin .2s ease-out}@keyframes tin{from{opacity:0;transform:translateX(var(--dx))}}
 #paints{display:flex;gap:4px;flex-wrap:wrap;margin-left:-5px}
 #paints button{width:46px;height:46px;padding:0;background:none;border-radius:50%;display:grid;place-items:center}
 #paints button::before{content:"";width:32px;height:32px;border-radius:50%;background:var(--c);border:2px solid #7b8088}
@@ -74,9 +76,9 @@ h1{margin:0;font-size:clamp(30px,6vh,44px);line-height:.95;white-space:nowrap}
 h2{margin:0;font-size:34px;line-height:1.05}.box p{margin:0;color:#d3d6da}.res{display:flex;gap:36px}.res div{display:grid}.res .n{font-size:42px;line-height:1.1}
 .box .main{background:#e8480c;font-weight:700;font-size:16px}
 @media(orientation:portrait){#menu>div,#shop>div,#duel>div{inset:auto 0 0 0;width:100%;max-height:66%;clip-path:none;padding:20px}.pad{transform:scale(.8);transform-origin:100% 100%;right:10px}#stick{width:116px;height:116px;left:12px}#knob{width:50px;height:50px}.sp{bottom:auto;top:78px;left:auto;right:20px;transform:none}.sp .n{font-size:42px}.top{gap:16px}.n{font-size:24px}}
-@media(max-height:430px) and (orientation:landscape){.pad{transform:scale(.84);transform-origin:100% 100%}#stick{width:124px;height:124px}.keys{display:none}#shop span{display:none}#shop .wal span{display:block}#tabs{display:flex;overflow-x:auto}#tabs button{flex:none;padding:6px 10px}#tip{display:none}#tracks span{display:none}#tracks button{padding:6px 14px}.box{padding:16px;gap:9px}}
+@media(max-height:430px) and (orientation:landscape){.pad{transform:scale(.84);transform-origin:100% 100%}#stick{width:124px;height:124px}.keys{display:none}#shop span{display:none}#shop .wal span{display:block}#tabs{display:flex;overflow-x:auto}#tabs button{flex:none;padding:6px 10px}#tip{display:none}#tcard{min-height:92px;padding:6px}.box{padding:16px;gap:9px}}
 @media(pointer:fine){.pad{opacity:.55}}
-@media(prefers-reduced-motion:reduce){#trick.go{animation-timing-function:steps(1)}}
+@media(prefers-reduced-motion:reduce){#trick.go{animation-timing-function:steps(1)}#tcard.in>:not(#dots){animation:none}}
 </style>
 </head>
 <body>
@@ -85,10 +87,10 @@ h2{margin:0;font-size:34px;line-height:1.05}.box p{margin:0;color:#d3d6da}.res{d
 <div id="menu" class="scr"><div>
 <h1>Viking X Tuff 25</h1>
 <div class="seg" role="radiogroup" aria-label="Piloto"><button type="button" role="radio" id="sx-m">Masculino</button><button type="button" role="radio" id="sx-f">Feminino</button></div>
-<div id="tracks" role="radiogroup" aria-label="Trilha"></div>
-<div id="paints" role="radiogroup" aria-label="Cor da bicicleta"></div>
-<button id="upd" type="button" hidden></button>
+<div id="tracks" role="group" aria-label="Trilha"><button id="tprev" type="button" aria-label="Trilha anterior"><svg width="22" height="22" fill="none" stroke="#fff" stroke-width="3" aria-hidden="true"><path d="M14 3 6 11l8 8"/></svg></button><div id="tcard" aria-live="polite"></div><button id="tnext" type="button" aria-label="Próxima trilha"><svg width="22" height="22" fill="none" stroke="#fff" stroke-width="3" aria-hidden="true"><path d="m8 3 8 8-8 8"/></svg></button></div>
 <button id="play" type="button">Descer a trilha</button>
+<button id="upd" type="button" hidden></button>
+<div id="paints" role="radiogroup" aria-label="Cor da bicicleta"></div>
 <div class="row two"><button id="shopb" type="button"><b>Lojas</b><span></span></button><button id="duelb" type="button"><b>Desafio</b><span>2 a 4 jogadores</span></button></div>
 <div class="row four"><button id="snd" type="button"></button><button id="ql" type="button"></button><button id="cg" type="button"></button></div>
 <p class="keys">No chão, puxe o direcional para trás e ande em uma roda. No ar, puxe para trás e gire um backflip; para o lado, um 360. Solte a manobra antes de pousar. No teclado: setas, espaço, J, K, L, Q para uma roda e Shift para o turbo.</p>
