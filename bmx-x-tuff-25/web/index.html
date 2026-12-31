@@ -20,9 +20,9 @@ h1,h2,.n,#play,#count,#trick{font-family:"Roboto Condensed","sans-serif-condense
 button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
 button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .scr{position:fixed;inset:0;display:none}
-[data-mode=menu] #menu,[data-mode=shop] #shop,[data-mode=duel] #duel,[data-mode=miss] #miss,[data-mode=replay] #replay,[data-mode=turn] #turn,[data-mode=pause] #pause,[data-mode=done] #done,[data-mode=ride] #hud{display:block}
+[data-mode=menu] #menu,[data-mode=shop] #shop,[data-mode=duel] #duel,[data-mode=miss] #miss,[data-mode=rank] #rank,[data-mode=doar] #doar,[data-mode=replay] #replay,[data-mode=turn] #turn,[data-mode=pause] #pause,[data-mode=done] #done,[data-mode=ride] #hud{display:block}
 
-#menu>div,#shop>div,#duel>div,#miss>div{position:absolute;inset:0 auto 0 0;width:min(430px,100%);padding:clamp(14px,3.5vh,34px) 28px;display:flex;flex-direction:column;gap:clamp(8px,1.9vh,16px);overflow-y:auto;touch-action:pan-y;background:#17191c;clip-path:polygon(0 0,100% 0,calc(100% - 40px) 100%,0 100%);padding-right:62px}
+#menu>div,#shop>div,#duel>div,#miss>div,#rank>div,#doar>div{position:absolute;inset:0 auto 0 0;width:min(430px,100%);padding:clamp(14px,3.5vh,34px) 28px;display:flex;flex-direction:column;gap:clamp(8px,1.9vh,16px);overflow-y:auto;touch-action:pan-y;background:#17191c;clip-path:polygon(0 0,100% 0,calc(100% - 40px) 100%,0 100%);padding-right:62px}
 h1{margin:0;font-size:clamp(30px,6vh,44px);line-height:.95;white-space:nowrap}
 #tracks{display:grid;grid-template-columns:52px 1fr 52px;background:#2a2d32;border-radius:4px;overflow:hidden;flex:none;touch-action:pan-y}
 #tracks button{display:grid;place-items:center;background:#3b3f46}#tracks button:active{background:#e8480c}#tracks button:focus-visible{outline-offset:-3px}
@@ -56,11 +56,18 @@ h1{margin:0;font-size:clamp(30px,6vh,44px);line-height:.95;white-space:nowrap}
 #rMis{display:grid;gap:7px}#rMis p{margin:0;display:flex;align-items:center;font-size:17px}#rMis em{margin-left:auto;font-size:15px}#perf{margin:0;font-size:13px;color:#d3d6da}
 #goal{position:absolute;top:74px;left:20px;max-width:min(330px,46%);font-size:14px;line-height:1.3;text-shadow:0 1px 4px #000c}#goal p{margin:0 0 4px;padding-left:12px;border-left:3px solid #e8480c}#goal .hit{border-color:#59d185;font-size:16px;font-weight:700}
 #fps{position:fixed;left:50%;top:8px;transform:translateX(-50%);z-index:5;pointer-events:none;background:#17191ccc;border-radius:4px;padding:3px 9px;font-size:13px;font-variant-numeric:tabular-nums}
-.c1,.c2{display:grid;gap:10px;align-content:start}.three button{padding:7px 9px}[aria-pressed=true].tg{background:#fff;color:#17191c;font-weight:700}
+.c1,.c2{display:grid;gap:10px;align-content:start}.row.three{display:grid;grid-template-columns:repeat(6,1fr)}.three button{padding:7px 12px;grid-column:span 2}.row.three:has(#rankb:not([hidden])) button{grid-column:span 3}[aria-pressed=true].tg{background:#fff;color:#17191c;font-weight:700}
 #day{background:#e8480c;border-radius:4px;padding:12px 14px 14px;display:grid;gap:6px}#day h3{margin:0;font-size:18px;display:flex}#day small{margin-left:auto;font-size:15px}#day p{margin:0;font-size:16px;font-weight:600;line-height:1.3}#day .stk{font-size:14px;font-weight:500}#day button{background:#fff;color:#17191c;font-weight:700;margin-top:4px}
 #flow{position:absolute;right:86px;top:16px;text-align:right;text-shadow:0 1px 4px #000c}#flow b{display:block;font-size:30px;line-height:1;font-style:italic;color:#ffb45e}#flow small{display:block}#flow i{display:block;height:4px;width:74px;margin:4px 0 0 auto;background:linear-gradient(#ffb45e 0 0) right/calc(var(--f)*100%) 100% no-repeat #0008}
 #replay::before,#replay::after{content:"";position:absolute;left:0;right:0;height:11vh;background:#000}#replay::before{top:0}#replay::after{bottom:0}
 #rpT{position:absolute;left:24px;bottom:calc(11vh + 16px);text-shadow:0 2px 8px #000c;font-style:italic;font-weight:900;font-size:clamp(24px,4.6vw,44px);line-height:1.08;max-width:62%}#rpT span{display:block;color:#ffb45e;font-size:.62em}#rpX{position:absolute;z-index:1;right:20px;bottom:calc(11vh + 16px);background:#17191ccc;padding:12px 20px}
+#rkTracks{display:flex;gap:6px;overflow-x:auto;flex:none;scrollbar-width:none;touch-action:pan-x}#rkTracks button{flex:none;min-height:44px;padding:6px 14px;border-radius:22px;background:#2a2d32;font-size:14px}#rkTracks [aria-pressed=true]{background:#e8480c;font-weight:700}
+#rkList,#rkForm{display:flex;flex-direction:column;gap:10px}#rkList{flex:1;min-height:0}#rank>div{overflow:hidden}#rkForm{overflow-y:auto;touch-action:pan-y;padding-bottom:8px}#rkRows{flex:1;min-height:80px;overflow-y:auto;touch-action:pan-y}#rkRows ol{list-style:none;margin:0;padding:0;font-variant-numeric:tabular-nums}#rkRows li{display:grid;grid-template-columns:44px 1fr auto;gap:8px;padding:9px 12px;font-size:16px;border-bottom:1px solid #2a2d32}#rkRows li span:first-child{color:#ffb45e;font-weight:700}#rkRows .me{background:#e8480c;border-radius:4px;font-weight:700}#rkRows .me span:first-child{color:#fff}
+#rkMe{display:flex;gap:8px;align-items:center;flex:none}#rkMe p{margin:0;flex:1;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#rkMe button,#rkForm button{min-height:46px;padding:6px 14px;border-radius:4px;background:#2a2d32;font-size:14px}#rkMe .main,#rkForm .main{flex:1;background:#fff;color:#17191c;font-weight:700;font-size:16px}
+#rkForm label{display:grid;gap:4px;font-size:14px}#rkForm input:not([type=checkbox]){min-height:46px;border:1px solid #6a7079;border-radius:4px;background:#101214;color:#fff;font:inherit;font-size:16px;padding:6px 12px;width:100%;box-sizing:border-box}#rkForm .ck{grid-template-columns:28px 1fr;align-items:center;min-height:44px;line-height:1.35}#rkForm .ck input{width:22px;height:22px;accent-color:#e8480c}.fs{display:grid;gap:10px}#rkForm [hidden],#dform [hidden]{display:none}#rkMsg{margin:0;color:#ffb45e;font-size:14px;min-height:1.3em}#rRank{margin:0;color:#ffb45e;font-size:15px}
+#dform,#dqr{display:grid;gap:12px}#doar p{margin:0;line-height:1.45}#dvals{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#dvals button{min-height:50px;border-radius:4px;background:#2a2d32;font-weight:700;font-size:16px}#dvals [aria-checked=true]{background:#e8480c}
+#doar label{display:grid;gap:4px;font-size:14px}#doar input:not([type=checkbox]){min-height:46px;border:1px solid #6a7079;border-radius:4px;background:#101214;color:#fff;font:inherit;font-size:16px;padding:6px 12px;width:100%;box-sizing:border-box}#doar .ck{grid-template-columns:28px 1fr;align-items:center;min-height:44px}#doar .ck input{width:22px;height:22px;accent-color:#e8480c}#doar button:not(.back){min-height:48px;border-radius:4px;padding:6px 14px}#doar .main{background:#fff;color:#17191c;font-weight:700;font-size:16px}#doar .alt{background:#2a2d32}#dMsg,#dSt{color:#ffb45e;min-height:1.4em}
+#dImg{width:min(240px,62vw);background:#fff;padding:10px;border-radius:6px;justify-self:center;image-rendering:pixelated}#dVal{font-size:28px;font-weight:900;font-style:italic;text-align:center}.paid #dImg,.paid #dCopy{display:none}
 #upd{background:#e8480c;font-weight:700;min-height:48px;border-radius:4px;flex:none}#ver{background:none;color:#c3c7cc;font-size:13px;text-align:left;padding:0;min-height:40px;flex:none}#ver:disabled{opacity:1;cursor:default}
 #play{background:#fff;color:#17191c;font-size:27px;padding:10px;border-radius:4px;flex:none}
 .row{display:flex;gap:8px}.row button,.box button{flex:1;min-height:44px;background:#2a2d32;border-radius:4px;font-size:14px;padding:6px 10px}
@@ -90,7 +97,7 @@ h1{margin:0;font-size:clamp(30px,6vh,44px);line-height:.95;white-space:nowrap}
 #done .box,#turn .box{top:auto;bottom:22px;transform:translateX(-50%)}
 h2{margin:0;font-size:34px;line-height:1.05}.box p{margin:0;color:#d3d6da}.res{display:flex;gap:36px}.res div{display:grid}.res .n{font-size:42px;line-height:1.1}
 .box .main{background:#e8480c;font-weight:700;font-size:16px}
-@media(orientation:portrait){#menu>div,#shop>div,#duel>div,#miss>div{inset:auto 0 0 0;width:100%;max-height:66%;clip-path:none;padding:20px}.pad{transform:scale(.8);transform-origin:100% 100%;right:10px}#stick{width:116px;height:116px;left:12px}#knob{width:50px;height:50px}.sp{bottom:auto;top:78px;left:auto;right:20px;transform:none}.sp .n{font-size:42px}.top{gap:16px}.n{font-size:24px}}
+@media(orientation:portrait){#menu>div,#shop>div,#duel>div,#miss>div,#rank>div,#doar>div{inset:auto 0 0 0;width:100%;max-height:66%;clip-path:none;padding:20px}.pad{transform:scale(.8);transform-origin:100% 100%;right:10px}#stick{width:116px;height:116px;left:12px}#knob{width:50px;height:50px}.sp{bottom:auto;top:78px;left:auto;right:20px;transform:none}.sp .n{font-size:42px}.top{gap:16px}.n{font-size:24px}}
 @media(max-height:430px) and (orientation:landscape){.pad{transform:scale(.84);transform-origin:100% 100%}#stick{width:124px;height:124px}.keys{display:none}#shop span{display:none}#shop .wal span,#shop .pec span{display:block}#tabs{display:flex;overflow-x:auto}#tabs button{flex:none;padding:6px 10px}#tip{display:none}#done .box{width:min(760px,calc(100% - 24px));grid-template-columns:1fr 1.25fr;gap:10px 24px;bottom:12px}#done .box>.row{grid-column:1/3}#done h2{font-size:26px}#done .res{gap:22px}#done .res .n{font-size:32px}#rMore{font-size:14px;line-height:1.35}#tcard{min-height:92px;padding:6px}.box{padding:16px;gap:9px}}
 @media(pointer:fine){.pad{opacity:.55}}
 @media(prefers-reduced-motion:reduce){#trick.go{animation-timing-function:steps(1)}#tcard.in>:not(#dots){animation:none}}
@@ -106,9 +113,10 @@ h2{margin:0;font-size:34px;line-height:1.05}.box p{margin:0;color:#d3d6da}.res{d
 <button id="play" type="button">Descer a trilha</button>
 <button id="upd" type="button" hidden></button>
 <div id="paints" role="radiogroup" aria-label="Cor da bicicleta"></div>
-<div class="row two three"><button id="misb" type="button"><b>Missões</b><span></span></button><button id="shopb" type="button"><b>Lojas</b><span></span></button><button id="duelb" type="button"><b>Desafio</b><span>2 a 4 jog.</span></button></div>
+<div class="row two three"><button id="rankb" type="button" hidden><b>Ranking</b><span></span></button><button id="misb" type="button"><b>Missões</b><span></span></button><button id="shopb" type="button"><b>Lojas</b><span></span></button><button id="duelb" type="button"><b>Desafio</b><span>2 a 4 jog.</span></button></div>
 <div class="row four"><button id="snd" type="button"></button><button id="ql" type="button"></button><button id="cg" type="button"></button></div>
 <div class="row four"><button id="gh" class="tg" type="button"></button><button id="f30" class="tg" type="button"></button><button id="mtr" class="tg" type="button"></button></div>
+<div class="row" id="social"><button id="shr" type="button">Compartilhar o jogo</button><button id="sup" type="button">Apoiar o projeto</button></div>
 <p class="keys">No chão, puxe o direcional para trás e ande em uma roda. No ar, puxe para trás e gire um backflip; para o lado, um 360. Solte a manobra antes de pousar. No teclado: setas, espaço, J, K, L, Q para uma roda e Shift para o turbo.</p>
 <button id="ver" type="button"></button>
 </div></div>
@@ -149,9 +157,31 @@ h2{margin:0;font-size:34px;line-height:1.05}.box p{margin:0;color:#d3d6da}.res{d
 <p id="mnote" class="note"></p><section id="day" aria-label="Desafio do dia"></section><div id="mlist"></div>
 </div></div>
 
+<div id="rank" class="scr"><div>
+<div class="shead"><button id="rkBack" class="back" type="button" aria-label="Voltar"><svg width="22" height="22" fill="none" stroke="#fff" stroke-width="3"><path d="M14 3 6 11l8 8"/></svg></button><h2 id="rkT">Ranking</h2></div>
+<div id="rkList"><div id="rkTracks" role="group" aria-label="Trilha"></div><div id="rkKind" class="seg" role="radiogroup" aria-label="Classificar por"><button type="button" role="radio" data-k="tempo">Melhor tempo</button><button type="button" role="radio" data-k="pontos">Mais pontos</button></div><div id="rkRows" aria-live="polite"></div><div id="rkMe"></div></div>
+<form id="rkForm" hidden>
+<div data-f="nick" class="fs"><label>Apelido no ranking<input id="fNick" type="text" maxlength="14" autocomplete="nickname" autocapitalize="words"></label><label class="ck"><input id="fMin" type="checkbox"><span>O jogador tem menos de 18 anos</span></label></div>
+<label data-f="mail"><span id="lMail">Email</span><input id="fMail" type="email" autocomplete="email" autocapitalize="off"></label>
+<label data-f="pass">Senha, com 8 letras ou mais<input id="fPass" type="password" minlength="8"></label>
+<label data-f="old">Senha atual<input id="fOld" type="password" autocomplete="current-password"></label>
+<label data-f="code">Código que chegou no email<input id="fCode" type="text" inputmode="numeric" maxlength="10" autocomplete="one-time-code"></label>
+<label data-f="fresh">Senha nova, com 8 letras ou mais<input id="fNew" type="password" minlength="8" autocomplete="new-password"></label>
+<div data-f="law" class="fs"><p class="note">Aviso: guardamos email, senha protegida, apelido e recordes, só para o ranking. No ranking aparece apenas o apelido, então não use o nome completo. Você pode apagar a conta e tudo o que está nela quando quiser, em Minha conta.</p><label class="ck"><input id="fOk" type="checkbox"><span id="tOk"></span></label></div>
+<p id="rkMsg" role="status"></p><button id="rkSub" type="submit" class="main"></button><div id="rkGo" class="fs"></div></form>
+</div></div>
+<div id="doar" class="scr"><div>
+<div class="shead"><button id="dBack" class="back" type="button" aria-label="Voltar ao menu"><svg width="22" height="22" fill="none" stroke="#fff" stroke-width="3"><path d="M14 3 6 11l8 8"/></svg></button><h2>Apoie o projeto</h2></div>
+<form id="dform"><p>O jogo é grátis e independente. Sua doação paga novas trilhas, bikes e melhorias. Doar não dá vantagem no jogo.</p>
+<div id="dvals" role="radiogroup" aria-label="Valor"></div><label>Outro valor, em reais<input id="dOut" type="text" inputmode="decimal" autocomplete="off"></label>
+<label>Seu email, exigido pelo Mercado Pago<input id="dMail" type="email" required autocomplete="email" autocapitalize="off"></label>
+<label class="ck"><input id="dAge" type="checkbox" required><span>Tenho 18 anos ou mais. Se você é menor, chame um responsável.</span></label>
+<p id="dMsg" role="status"></p><button id="dSub" type="submit" class="main">Gerar QR Code Pix</button></form>
+<div id="dqr" hidden><div id="dVal"></div><img id="dImg" alt="QR Code do Pix"><p id="dSt" role="status"></p><button id="dCopy" type="button" class="main">Copiar código Pix</button><button id="dAgain" type="button" class="alt">Escolher outro valor</button></div>
+</div></div>
 <div id="fps" hidden></div>
 <div id="replay" class="scr"><div id="rpT"><b id="rpN"></b><span id="rpP"></span></div><button id="rpX" type="button">Pular</button></div>
-<div id="done" class="scr"><div class="box"><div class="c1"><h2 id="rTitle"></h2><div class="res"><div><span>Tempo</span><span id="rTime" class="n"></span></div><div><span>Pontos</span><span id="rScore" class="n"></span></div></div><button id="rplay" type="button" hidden>Ver replay</button></div><div class="c2"><div id="rMis" hidden></div><p id="rMore"></p><p id="perf" hidden></p></div><div class="row"><button id="again2" class="main" type="button">Descer de novo</button><button id="quit2" type="button">Menu</button></div></div></div>
+<div id="done" class="scr"><div class="box"><div class="c1"><h2 id="rTitle"></h2><div class="res"><div><span>Tempo</span><span id="rTime" class="n"></span></div><div><span>Pontos</span><span id="rScore" class="n"></span></div></div><button id="rplay" type="button" hidden>Ver replay</button></div><div class="c2"><div id="rMis" hidden></div><p id="rRank" aria-live="polite" hidden></p><p id="rMore"></p><p id="perf" hidden></p></div><div class="row"><button id="again2" class="main" type="button">Descer de novo</button><button id="quit2" type="button">Menu</button></div></div></div>
 
 <script>addEventListener("error",function(){if(window.App&&!document.body.dataset.mode)App.broken()},true)</script>
 <script src="three.min.js"></script>
