@@ -1,0 +1,10 @@
+# aqui só entram os arquivos de entrega do jogo
+*
+!.gitignore
+!README.md
+!VikingXTuff25.apk
+!web/
+!web/index.html
+!web/game.js
+!web/three.min.js
+!web/version.json

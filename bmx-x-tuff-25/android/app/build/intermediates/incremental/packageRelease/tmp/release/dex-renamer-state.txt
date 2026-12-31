@@ -1,4 +1,0 @@
-#Thu Dec 31 01:00:37 UTC 2026
-base.0=/home/user/financas-v2-voz/bmx-x-tuff-25/android/app/build/intermediates/dex/release/mergeDexRelease/classes.dex
-path.0=classes.dex
-renamed.0=classes.dex

@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <color name="fundo">#E8480C</color>
-    <string name="app_name">Viking X Tuff 25</string>
-    <style name="Jogo" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">@android:color/black</item>
-        <item name="android:windowFullscreen">true</item>
-    </style>
-</resources>

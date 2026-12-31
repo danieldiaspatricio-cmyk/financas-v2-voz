@@ -1,6 +1,0 @@
-br.xtuff.bike:style/Jogo = 0x7f050000
-br.xtuff.bike:string/app_name = 0x7f040000
-br.xtuff.bike:drawable/ic_bike = 0x7f020000
-br.xtuff.bike:mipmap/ic_launcher = 0x7f030000
-br.xtuff.bike:drawable/ic_launcher_legacy = 0x7f020001
-br.xtuff.bike:color/fundo = 0x7f010000

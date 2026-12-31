@@ -1,6 +1,0 @@
-int color fundo 0x7f010000
-int drawable ic_bike 0x7f020000
-int drawable ic_launcher_legacy 0x7f020001
-int mipmap ic_launcher 0x7f030000
-int string app_name 0x7f040000
-int style Jogo 0x7f050000

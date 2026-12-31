@@ -1,8 +1,0 @@
-br.xtuff.bike.app-pngs-0 /home/user/financas-v2-voz/bmx-x-tuff-25/android/app/build/generated/res/pngs/release
-br.xtuff.bike.app-resValues-1 /home/user/financas-v2-voz/bmx-x-tuff-25/android/app/build/generated/res/resValues/release
-br.xtuff.bike.app-updated_navigation_xml-2 /home/user/financas-v2-voz/bmx-x-tuff-25/android/app/build/generated/updated_navigation_xml/release
-br.xtuff.bike.app-packageReleaseResources-3 /home/user/financas-v2-voz/bmx-x-tuff-25/android/app/build/intermediates/incremental/release/packageReleaseResources/merged.dir
-br.xtuff.bike.app-packageReleaseResources-4 /home/user/financas-v2-voz/bmx-x-tuff-25/android/app/build/intermediates/incremental/release/packageReleaseResources/stripped.dir
-br.xtuff.bike.app-release-5 /home/user/financas-v2-voz/bmx-x-tuff-25/android/app/build/intermediates/merged_res/release/mergeReleaseResources
-br.xtuff.bike.app-main-6 /home/user/financas-v2-voz/bmx-x-tuff-25/android/app/src/main/res
-br.xtuff.bike.app-release-7 /home/user/financas-v2-voz/bmx-x-tuff-25/android/app/src/release/res
