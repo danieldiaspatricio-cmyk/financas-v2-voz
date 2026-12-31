@@ -1,0 +1,28 @@
+{
+    "logs": [
+        {
+            "outputFile": "br.xtuff.bike.app-mergeReleaseResources-2:/values/values.xml",
+            "map": [
+                {
+                    "source": "/home/user/financas-v2-voz/bmx-x-tuff-25/android/app/src/main/res/values/values.xml",
+                    "from": {
+                        "startLines": "3,2,4",
+                        "startColumns": "4,4,4",
+                        "startOffsets": "109,55,149",
+                        "endLines": "3,2,7",
+                        "endColumns": "39,53,12",
+                        "endOffsets": "144,104,357"
+                    },
+                    "to": {
+                        "startLines": "2,3,4",
+                        "startColumns": "4,4,4",
+                        "startOffsets": "55,95,149",
+                        "endLines": "2,3,7",
+                        "endColumns": "39,53,12",
+                        "endOffsets": "90,144,357"
+                    }
+                }
+            ]
+        }
+    ]
+}

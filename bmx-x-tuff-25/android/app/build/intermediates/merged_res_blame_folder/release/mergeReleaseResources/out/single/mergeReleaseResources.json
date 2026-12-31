@@ -1,0 +1,18 @@
+[
+    {
+        "merged": "br.xtuff.bike.app-release-4:/drawable_ic_launcher_legacy.xml.flat",
+        "source": "br.xtuff.bike.app-main-5:/drawable/ic_launcher_legacy.xml"
+    },
+    {
+        "merged": "br.xtuff.bike.app-release-4:/mipmap-anydpi-v26_ic_launcher.xml.flat",
+        "source": "br.xtuff.bike.app-main-5:/mipmap-anydpi-v26/ic_launcher.xml"
+    },
+    {
+        "merged": "br.xtuff.bike.app-release-4:/drawable_ic_bike.xml.flat",
+        "source": "br.xtuff.bike.app-main-5:/drawable/ic_bike.xml"
+    },
+    {
+        "merged": "br.xtuff.bike.app-release-4:/mipmap_ic_launcher.xml.flat",
+        "source": "br.xtuff.bike.app-main-5:/mipmap/ic_launcher.xml"
+    }
+]
