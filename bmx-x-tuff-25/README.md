@@ -42,7 +42,7 @@ Tudo é gerado por código, sem fotos nem modelos baixados. Técnicas e onde fic
 - `post.js`: HDR, bloom, luz volumétrica, desfoque de movimento, correção de cor.
 - `rider.js`: bicicletas, ciclista, roupas, capacetes e o catálogo das lojas.
 
-O botão Gráficos tem três níveis. No automático, o jogo reduz a resolução e depois os efeitos se o aparelho não acompanhar.
+O botão Gráficos tem quatro níveis: automático, cinema, leve e rápido. No automático, o jogo reduz a resolução e os efeitos se o aparelho não acompanhar, e vai para o rápido nos chips gráficos de entrada (Galaxy Tab S6 Lite e parecidos).
 
 ## Lançar uma versão
 
