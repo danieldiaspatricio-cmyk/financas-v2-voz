@@ -31,7 +31,7 @@ São nove; três já vêm liberadas. As de segurar (como Superman) precisam ser 
 ## Desafio
 
 - **Neste aparelho:** dois jogadores descem em turnos contra o fantasma um do outro. Vence o melhor tempo ou a melhor pontuação.
-- **Mesmo Wi-Fi** (só no aplicativo): um cria a sala, os outros tocam nela, e todos correm ao vivo. Não passa pela internet e não há bate-papo. O anfitrião anuncia a sala por UDP (porta 47825) e os convidados entram por TCP; ver `LanLink.java` e a seção de rede em `web/game.js`. Redes que isolam os aparelhos, como as de visitantes, não funcionam.
+- **Mesmo Wi-Fi** (só no aplicativo): um cria a sala, os outros tocam nela, e todos correm ao vivo. Não passa pela internet e não há bate-papo. O anfitrião anuncia a sala por UDP (porta 47825) e responde a quem procura; os convidados entram por TCP (porta 47826), pela lista ou pelo código; ver `LanLink.java` e a seção de rede em `web/game.js`. Redes que isolam os aparelhos, como as de visitantes, não funcionam.
 
 ## Imagem
 

@@ -3,6 +3,9 @@ package br.xtuff.bike;
 import android.app.Activity;
 import android.content.Context;
 import android.graphics.Color;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.net.wifi.WifiManager;
 import android.os.Build;
 import android.os.Bundle;
@@ -26,12 +29,25 @@ public class MainActivity extends Activity {
 
     /** Ponte usada pelo jogo; a página carregada é sempre a do próprio aplicativo. */
     private final class Bridge {
-        @JavascriptInterface public void host(String name) { listen(false); lan.host(name); }
-        @JavascriptInterface public void search() { listen(true); lan.search(); }
-        @JavascriptInterface public void join(String addr) { listen(false); lan.join(addr); }
+        @JavascriptInterface public void host(String name) { useWifi(); listen(true); lan.host(name); }
+        @JavascriptInterface public void search() { useWifi(); listen(true); lan.search(); }
+        @JavascriptInterface public void join(String addr) { useWifi(); listen(false); lan.join(addr); }
         @JavascriptInterface public void send(int id, int except, String text) { lan.send(id, except, text); }
         @JavascriptInterface public void lock(boolean on) { lan.lock(on); }
         @JavascriptInterface public void stop() { listen(false); lan.stop(); }
+    }
+
+    /** Com dados móveis ligados, o Android pode mandar o tráfego para fora do Wi-Fi; aqui ele fica preso ao Wi-Fi. */
+    @SuppressWarnings("deprecation")
+    private void useWifi() {
+        ConnectivityManager c = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+        if (c == null) return;
+        Network found = null;
+        for (Network n : c.getAllNetworks()) {
+            NetworkCapabilities k = c.getNetworkCapabilities(n);
+            if (k != null && k.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) && !k.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) found = n;
+        }
+        c.bindProcessToNetwork(found); // nulo (ex.: este aparelho é o roteador) = padrão do sistema
     }
 
     /** Alguns aparelhos só recebem o anúncio das salas com esta trava ligada. */

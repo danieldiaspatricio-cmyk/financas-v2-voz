@@ -281,12 +281,17 @@ const myLook = () => ({ sex: gar.sex, paint: opt.paint, bike: gar.bike, out: gar
 const cleanLook = l => { l = l && typeof l === 'object' ? l : {}; return { sex: l.sex === 'f' ? 'f' : 'm', paint: PAINTS[l.paint] && Number.isInteger(l.paint) ? l.paint : 0, bike: itemOf('bike', l.bike).id, out: itemOf('out', l.out).id, hel: itemOf('hel', l.hel).id }; };
 const num = v => typeof v === 'number' && isFinite(v), tell = (o, id = -1, ex = -1) => Lan && Lan.send(id, ex, JSON.stringify(o));
 function leaveNet() { if (net) { Lan && Lan.stop(); net = null; } rooms.clear(); clearInterval(roomT); document.body.classList.remove('lan'); }
-const rooms = new Map(); let roomT = 0;
+const rooms = new Map(); let roomT = 0, ip = ''; // ip deste aparelho, dado pela ponte
+/* código da sala: o fim do endereço do anfitrião; quem digita completa com o começo do próprio */
+const codeOf = a => a.includes(':') ? a : a.split('.')[3] || '';
+function codeAddr(t) { t = t.trim(); if (/^\d{1,3}$/.test(t) && ip) t = ip.split('.').slice(0, 3).join('.') + '.' + +t; return /^(\d{1,3}\.){3}\d{1,3}(:\d{1,5})?$/.test(t) ? t.includes(':') ? t : t + ':47826' : null; }
+function joinRoom(ad) { audio(); net = { host: false, me: 0, by: 'time', pl: {} }; clearInterval(roomT); Lan.join(ad); lanUI(); }
 let warn = '', warnT = 0;
 function lanUI(msg) {
   if (msg) { warn = msg; warnT = performance.now() + 8000; } else if (!net && performance.now() < warnT) msg = warn;
-  $('lmsg').textContent = msg || (!Lan ? 'Disponível no aplicativo Android. No navegador, use o desafio neste aparelho.' : !net ? 'Todos precisam estar no mesmo Wi‑Fi, com o jogo 4.0 instalado.' : net.host ? 'Peça para os outros abrirem Desafio, Mesmo Wi‑Fi e tocarem na sua sala. Cabem até 4 jogadores.' : net.me ? 'Você entrou. O anfitrião escolhe a trilha e dá a largada.' : 'Entrando na sala…');
+  $('lmsg').textContent = msg || (!Lan ? 'Disponível no aplicativo Android. No navegador, use o desafio neste aparelho.' : !net ? 'Todos precisam estar no mesmo Wi‑Fi, com o jogo 4.1. Um cria a sala; os outros esperam ela aparecer aqui.' : net.host ? 'Peça para os outros abrirem Desafio, Mesmo Wi‑Fi e tocarem na sua sala. Não apareceu? Eles podem digitar o código.' : net.me ? 'Você entrou. O anfitrião escolhe a trilha e dá a largada.' : 'Entrando na sala…');
   $('lhost').hidden = !Lan || !!net; $('lrooms').hidden = !Lan || !!net; $('lout').hidden = !net; $('lgo').hidden = !(net && net.host); $('lpl').hidden = !net; $('dby2').hidden = !(net && net.host);
+  $('lcode').hidden = !Lan || !!net; $('lnum').hidden = !(net && net.host && ip); $('lnum').querySelector('b').textContent = codeOf(ip); $('lip').textContent = ip ? `Este aparelho: ${ip}` : Lan ? 'Este aparelho não está em uma rede Wi‑Fi.' : '';
   if (!net) $('lrooms').innerHTML = rooms.size ? '' : '<p class="note">Procurando salas…</p>'; if (!net) for (const [ad, r] of rooms) { const b = document.createElement('button'); b.type = 'button'; b.dataset.ad = ad; b.textContent = 'Entrar na ' + r.name; $('lrooms').append(b); }
   if (net) { $('lpl').innerHTML = Object.keys(net.pl).map(i => `<li style="--c:${cssC(i)}"><b>${PN(+i)}</b>${+i === net.me ? 'você' : +i === 0 ? 'anfitrião' : ''}</li>`).join(''); $('lgo').disabled = Object.keys(net.pl).length < 2; $('lgo').textContent = $('lgo').disabled ? 'Esperando jogadores…' : `Largar na ${TRACKS[opt.track].name}`; for (const b of $('dby2').querySelectorAll('button')) b.setAttribute('aria-checked', b.dataset.v === net.by); }
 }
@@ -294,9 +299,10 @@ function searchRooms() { if (!Lan) return; rooms.clear(); Lan.search(); clearInt
 const lobby = () => tell({ t: 'lobby', pl: Object.fromEntries(Object.entries(net.pl).map(([i, p]) => [i, p.look])) });
 window.lanEvent = (type, id, data) => {
   if (type === 'room') { if (net || mode !== 'duel') return; const c = data.indexOf('|'), ad = data.slice(0, c), had = rooms.has(ad); if (!had && rooms.size > 7) return; rooms.set(ad, { name: data.slice(c + 1).slice(0, 24), t: performance.now() }); if (!had) lanUI(); return; }
+  if (type === 'addr' || type === 'hosting') { if (ip !== data) { ip = /^[\d.:]{0,24}$/.test(data) ? data : ''; if (mode === 'duel') lanUI(); } return; }
   if (!net) return;
   if (type === 'open') return tell({ t: 'hi', look: myLook() });
-  if (type === 'closed') { const m = data === 'connect' ? 'Não deu para entrar nessa sala. Tente de novo.' : 'A sala está cheia, foi encerrada ou a conexão caiu.'; toDuel(); searchRooms(); return lanUI(m); }
+  if (type === 'closed') { const m = data === 'connect' ? 'Não achei a sala. Confira o código e se os aparelhos estão no mesmo Wi‑Fi.' : 'A sala está cheia, foi encerrada ou a conexão caiu.'; toDuel(); searchRooms(); return lanUI(m); }
   if (type === 'left') { if (!net.pl[id]) return; if (net.race) { net.pl[id].gone = true; tell({ t: 'gone', i: id }); ghosts[id] && showGhost(ghosts[id], false); allReady(); standings(); } else { delete net.pl[id]; lobby(); lanUI(); } return; }
   if (type !== 'msg') return; let m; try { m = JSON.parse(data); } catch { return; } if (!m || typeof m !== 'object') return;
   if (net.host) { // mensagens dos convidados: o remetente é o id da conexão, nunca o que ele diz ser
@@ -334,7 +340,8 @@ function standings() {
 function lobbyScreen() { document.body.classList.remove('lan'); hideGhosts(); place(14, 0); snap = true; screen('duel'); $('dwhere').dataset.v = 'lan'; duelUI(); lanUI(); }
 function toDuel() { leaveNet(); hideGhosts(); place(14, 0); snap = true; openDuel(); $('dwhere').dataset.v = 'lan'; duelUI(); lanUI(); }
 $('lhost').onclick = () => { audio(); net = { host: true, me: 0, by: gar.duel.by, pl: { 0: { look: myLook() } } }; clearInterval(roomT); Lan.host('Sala ' + (1000 + Math.random() * 9000 | 0)); lanUI(); };
-$('lrooms').onclick = e => { const b = e.target.closest('button'); if (!b) return; audio(); net = { host: false, me: 0, by: 'time', pl: {} }; clearInterval(roomT); Lan.join(b.dataset.ad); lanUI(); };
+$('lrooms').onclick = e => { const b = e.target.closest('button'); if (b) joinRoom(b.dataset.ad); };
+$('lcode').onsubmit = e => { e.preventDefault(); const a = codeAddr($('lin').value); $('lin').blur(); if (a) joinRoom(a); else lanUI(ip ? 'Digite o código que aparece no aparelho que criou a sala.' : 'Conecte este aparelho ao Wi‑Fi primeiro.'); };
 $('lout').onclick = () => { toDuel(); searchRooms(); };
 $('lgo').onclick = () => { full(); Lan.lock(true); for (const i in net.pl) net.pl[i].ready = false; tell({ t: 'go', track: opt.track, by: net.by }); prepare(opt.track); net.pl[0].ready = true; allReady(); };
 $('dby2').onclick = e => { const b = e.target.closest('button'); if (b) { net.by = b.dataset.v; lanUI(); } };

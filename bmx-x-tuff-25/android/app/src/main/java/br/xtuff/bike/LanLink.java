@@ -7,15 +7,19 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.DatagramPacket;
 import java.net.DatagramSocket;
+import java.net.Inet4Address;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.InterfaceAddress;
 import java.net.NetworkInterface;
 import java.net.ServerSocket;
 import java.net.Socket;
+import java.net.SocketTimeoutException;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ArrayBlockingQueue;
@@ -25,13 +29,13 @@ import java.util.concurrent.TimeUnit;
 /**
  * Liga aparelhos na mesma rede Wi-Fi, sem servidor externo. Java puro, para poder ser testado fora do Android.
  * O anfitrião anuncia a sala por UDP; os convidados entram por TCP. Cada mensagem é uma linha de texto.
- * Eventos: room(endereço|nome), join(id), open(), msg(id, texto), left(id), closed(motivo).
+ * Eventos: addr(ip deste aparelho), hosting(ip), room(endereço|nome), join(id), open(), msg(id, texto), left(id), closed(motivo).
  */
 final class LanLink {
     interface Listener { void event(String type, int id, String data); }
 
-    static final int BEACON = 47825, MAX_GUESTS = 3, MAX_LINE = 4096, TIMEOUT = 8000;
-    private static final String MAGIC = "XTUFF4|";
+    static final int BEACON = 47825, PORT = 47826, MAX_GUESTS = 3, MAX_LINE = 4096, TIMEOUT = 8000;
+    private static final String MAGIC = "XTUFF4|", ASK = "XTUFF4?";
     private final Listener out;
     private volatile Session cur;
 
@@ -95,10 +99,10 @@ final class LanLink {
         Session s = fresh();
         s.run(() -> {
             try {
-                ServerSocket sv = s.server = new ServerSocket(0);
+                ServerSocket sv = s.server = open(PORT);
                 if (!s.open) { quiet(sv); return; }
                 s.run(() -> announce(s, name, sv.getLocalPort()));
-                s.emit("hosting", 0, String.valueOf(sv.getLocalPort()));
+                s.emit("hosting", 0, address() + (sv.getLocalPort() == PORT ? "" : ":" + sv.getLocalPort()));
                 while (s.open) {
                     Socket k = sv.accept();
                     int id = 0;
@@ -111,34 +115,66 @@ final class LanLink {
         });
     }
 
+    private static ServerSocket open(int port) throws IOException {
+        ServerSocket v = new ServerSocket(); v.setReuseAddress(true);
+        try { v.bind(new InetSocketAddress(port)); return v; } catch (IOException e) { quiet(v); return new ServerSocket(0); }
+    }
+
     /** Durante a corrida, ninguém novo entra. */
     void lock(boolean on) { Session s = cur; if (s != null) s.locked = on; }
 
+    /** Anuncia a sala e responde a quem pergunta; a resposta direta funciona mesmo se o roteador barra broadcast. */
     private void announce(Session s, String name, int port) {
-        try (DatagramSocket u = new DatagramSocket()) {
-            s.udp = u; u.setBroadcast(true);
-            byte[] d = (MAGIC + port + "|" + name).getBytes(StandardCharsets.UTF_8);
-            while (s.open) {
-                if (!s.locked) for (InetAddress a : targets()) try { u.send(new DatagramPacket(d, d.length, a, BEACON)); } catch (IOException e) { /* interface sem saída */ }
-                Thread.sleep(900);
+        byte[] d = (MAGIC + port + "|" + name).getBytes(StandardCharsets.UTF_8);
+        try (DatagramSocket u = beacon(s)) {
+            u.setSoTimeout(300);
+            DatagramPacket p = new DatagramPacket(new byte[256], 256);
+            for (long next = 0; s.open; ) {
+                if (!s.locked && System.nanoTime() >= next) { next = System.nanoTime() + 900_000_000L; for (InetAddress a : targets()) put(u, d, a, BEACON); }
+                try { p.setLength(256); u.receive(p); } catch (SocketTimeoutException e) { continue; }
+                if (!s.locked && ASK.equals(new String(p.getData(), 0, p.getLength(), StandardCharsets.UTF_8))) put(u, d, p.getAddress(), p.getPort());
             }
-        } catch (IOException | InterruptedException e) { /* sala encerrada */ }
+        } catch (IOException e) { /* sala encerrada; ainda dá para entrar pelo código */ }
+    }
+
+    private static DatagramSocket beacon(Session s) throws IOException {
+        DatagramSocket u = new DatagramSocket(null);
+        s.udp = u; u.setReuseAddress(true); u.setBroadcast(true); u.bind(new InetSocketAddress(BEACON));
+        if (!s.open) u.close();
+        return u;
+    }
+
+    private static void put(DatagramSocket u, byte[] d, InetAddress a, int port) {
+        try { u.send(new DatagramPacket(d, d.length, a, port)); } catch (IOException e) { /* destino sem rota */ }
     }
 
     private static Set<InetAddress> targets() throws IOException {
         Set<InetAddress> r = new LinkedHashSet<>();
-        for (NetworkInterface n : Collections.list(NetworkInterface.getNetworkInterfaces()))
-            if (n.isUp()) for (InterfaceAddress a : n.getInterfaceAddresses())
-                if (a.getBroadcast() != null) r.add(a.getBroadcast());
+        for (InterfaceAddress a : locals()) r.add(a.getBroadcast());
         r.add(InetAddress.getByName("255.255.255.255"));
         return r;
+    }
+
+    /** Endereços IPv4 de rede local, com o Wi-Fi na frente. Dados móveis não têm broadcast e ficam de fora. */
+    private static List<InterfaceAddress> locals() throws IOException {
+        List<InterfaceAddress> r = new ArrayList<>();
+        for (NetworkInterface n : Collections.list(NetworkInterface.getNetworkInterfaces())) {
+            if (!n.isUp() || n.isLoopback()) continue;
+            for (InterfaceAddress a : n.getInterfaceAddresses())
+                if (a.getBroadcast() != null && a.getAddress() instanceof Inet4Address) r.add(n.getName().contains("wlan") ? 0 : r.size(), a);
+        }
+        return r;
+    }
+
+    private static String address() {
+        try { List<InterfaceAddress> l = locals(); return l.isEmpty() ? "" : l.get(0).getAddress().getHostAddress(); } catch (IOException e) { return ""; }
     }
 
     void search() {
         Session s = fresh();
         s.run(() -> {
-            try (DatagramSocket u = new DatagramSocket(null)) {
-                s.udp = u; u.setReuseAddress(true); u.bind(new InetSocketAddress(BEACON));
+            try (DatagramSocket u = beacon(s)) {
+                s.run(() -> ask(s, u));
                 DatagramPacket p = new DatagramPacket(new byte[256], 256);
                 while (s.open) {
                     p.setLength(256); u.receive(p);
@@ -148,6 +184,22 @@ final class LanLink {
                 }
             } catch (IOException e) { s.emit("closed", 0, "search"); }
         });
+    }
+
+    /** Pergunta "tem sala aí?" a cada endereço da rede (os 254 vizinhos), sem depender de broadcast. */
+    private void ask(Session s, DatagramSocket u) {
+        byte[] d = ASK.getBytes(StandardCharsets.UTF_8);
+        try {
+            while (s.open) {
+                s.emit("addr", 0, address());
+                for (InetAddress a : targets()) put(u, d, a, BEACON);
+                for (InterfaceAddress l : locals()) {
+                    byte[] me = l.getAddress().getAddress(), b = me.clone();
+                    for (int i = 1; i < 255 && s.open; i++) { b[3] = (byte) i; if (b[3] != me[3]) put(u, d, InetAddress.getByAddress(b), BEACON); if (i % 16 == 0) Thread.sleep(12); }
+                }
+                Thread.sleep(1500);
+            }
+        } catch (IOException | InterruptedException e) { /* busca encerrada */ }
     }
 
     void join(String addr) {
