@@ -37,6 +37,9 @@ h1{margin:0;font-size:clamp(30px,6vh,44px);line-height:.95;white-space:nowrap}
 .seg{display:flex;gap:4px;flex:none}.seg button{flex:1;min-height:44px;padding:6px 4px;background:#2a2d32;border-radius:4px;font-size:15px}#tabs{display:grid;grid-template-columns:repeat(6,1fr)}#tabs button{grid-column:span 2;font-size:14px}#tabs button:nth-child(n+4){grid-column:span 3}.seg :is([aria-checked=true],[aria-selected=true]){background:#fff;color:#17191c;font-weight:700}
 .two{flex:none}.two button{display:grid;text-align:left;line-height:1.2;padding:7px 14px}.two b{font-size:18px}.two span{font-size:14px;color:#ffb45e;font-variant-numeric:tabular-nums}
 #shop>div{overflow:hidden}.shead{display:flex;align-items:center;gap:14px;flex:none}#sback,.back{width:48px;height:48px;border-radius:50%;background:#2a2d32;display:grid;place-items:center}.wal{margin-left:auto;text-align:right;line-height:1;color:#ffb45e}.wal small{display:block;font-size:13px}
+#tabs{grid-template-columns:repeat(3,1fr)!important}#tabs button{grid-column:auto!important}
+#kinds{display:flex;gap:6px;overflow-x:auto;flex:none;touch-action:pan-x;scrollbar-width:none}#kinds::-webkit-scrollbar{display:none}#kinds button{flex:none;min-height:44px;padding:6px 14px;border-radius:22px;background:#2a2d32;font-size:14px}#kinds [aria-pressed=true]{background:#e8480c;font-weight:700}
+#sum{margin:0;font-size:14px;line-height:1.35;color:#ffb45e;flex:none}#numb{display:flex;align-items:center;justify-content:space-between;font-size:15px;flex:none}#num{width:84px;min-height:46px;text-align:center;font:900 24px/1 inherit;font-size:24px;background:#f6e81a;color:#15161a;border:0;border-radius:4px}[hidden]{display:none!important}
 #items{display:grid;gap:7px;align-content:start;overflow-y:auto;touch-action:pan-y;flex:1;min-height:90px}
 #items button{display:grid;grid-template-columns:44px 1fr auto;column-gap:12px;text-align:left;padding:10px 12px;background:#2a2d32;border-radius:4px;line-height:1.3;border:2px solid transparent}#items [aria-checked=true]{border-color:#fff}
 #items i{grid-row:1/3;width:44px;height:44px;border-radius:4px;align-self:center;border:1px solid #7b8088;background:linear-gradient(120deg,var(--a) 52%,var(--b) 52%)}#items b{font-size:16px}#items span{grid-area:2/2/3/4;font-size:14px;color:#c9cdd2}#items em{font-style:normal;font-size:14px;color:#ffb45e;font-variant-numeric:tabular-nums}
@@ -88,7 +91,7 @@ h1{margin:0;font-size:clamp(30px,6vh,44px);line-height:.95;white-space:nowrap}
 h2{margin:0;font-size:34px;line-height:1.05}.box p{margin:0;color:#d3d6da}.res{display:flex;gap:36px}.res div{display:grid}.res .n{font-size:42px;line-height:1.1}
 .box .main{background:#e8480c;font-weight:700;font-size:16px}
 @media(orientation:portrait){#menu>div,#shop>div,#duel>div,#miss>div{inset:auto 0 0 0;width:100%;max-height:66%;clip-path:none;padding:20px}.pad{transform:scale(.8);transform-origin:100% 100%;right:10px}#stick{width:116px;height:116px;left:12px}#knob{width:50px;height:50px}.sp{bottom:auto;top:78px;left:auto;right:20px;transform:none}.sp .n{font-size:42px}.top{gap:16px}.n{font-size:24px}}
-@media(max-height:430px) and (orientation:landscape){.pad{transform:scale(.84);transform-origin:100% 100%}#stick{width:124px;height:124px}.keys{display:none}#shop span{display:none}#shop .wal span{display:block}#tabs{display:flex;overflow-x:auto}#tabs button{flex:none;padding:6px 10px}#tip{display:none}#done .box{width:min(760px,calc(100% - 24px));grid-template-columns:1fr 1.25fr;gap:10px 24px;bottom:12px}#done .box>.row{grid-column:1/3}#done h2{font-size:26px}#done .res{gap:22px}#done .res .n{font-size:32px}#rMore{font-size:14px;line-height:1.35}#tcard{min-height:92px;padding:6px}.box{padding:16px;gap:9px}}
+@media(max-height:430px) and (orientation:landscape){.pad{transform:scale(.84);transform-origin:100% 100%}#stick{width:124px;height:124px}.keys{display:none}#shop span{display:none}#shop .wal span,#shop .pec span{display:block}#tabs{display:flex;overflow-x:auto}#tabs button{flex:none;padding:6px 10px}#tip{display:none}#done .box{width:min(760px,calc(100% - 24px));grid-template-columns:1fr 1.25fr;gap:10px 24px;bottom:12px}#done .box>.row{grid-column:1/3}#done h2{font-size:26px}#done .res{gap:22px}#done .res .n{font-size:32px}#rMore{font-size:14px;line-height:1.35}#tcard{min-height:92px;padding:6px}.box{padding:16px;gap:9px}}
 @media(pointer:fine){.pad{opacity:.55}}
 @media(prefers-reduced-motion:reduce){#trick.go{animation-timing-function:steps(1)}#tcard.in>:not(#dots){animation:none}}
 </style>
@@ -112,9 +115,10 @@ h2{margin:0;font-size:34px;line-height:1.05}.box p{margin:0;color:#d3d6da}.res{d
 
 <div id="shop" class="scr"><div>
 <div class="shead"><button id="sback" type="button" aria-label="Voltar ao menu"><svg width="22" height="22" fill="none" stroke="#fff" stroke-width="3"><path d="M14 3 6 11l8 8"/></svg></button><h2>Lojas</h2><div class="wal"><span id="wal" class="n"></span><small>pontos</small></div></div>
-<div id="tabs" class="seg" role="tablist"><button type="button" role="tab" data-t="bike">Bicicletas</button><button type="button" role="tab" data-t="out">Roupas</button><button type="button" role="tab" data-t="hel">Capacetes</button><button type="button" role="tab" data-t="kit">Proteção</button><button type="button" role="tab" data-t="man">Manobras</button></div>
+<div id="tabs" class="seg" role="tablist"><button type="button" role="tab" data-t="bike">Bicicletas</button><button type="button" role="tab" data-t="pec">Peças</button><button type="button" role="tab" data-t="out">Roupas</button><button type="button" role="tab" data-t="hel">Capacetes</button><button type="button" role="tab" data-t="kit">Proteção</button><button type="button" role="tab" data-t="man">Manobras</button></div>
+<div id="kinds" role="group" aria-label="Tipo de peça" hidden></div><p id="sum" aria-live="polite" hidden></p>
 <div id="items" role="radiogroup" aria-label="Itens"></div>
-<p id="tip" aria-live="polite"></p><div id="slots"></div><button id="buy" type="button"></button>
+<p id="tip" aria-live="polite"></p><label id="numb" hidden>Número da placa <input id="num" type="text" inputmode="numeric" maxlength="2" autocomplete="off"></label><div id="slots"></div><button id="buy" type="button"></button>
 </div></div>
 
 <div id="duel" class="scr"><div>
