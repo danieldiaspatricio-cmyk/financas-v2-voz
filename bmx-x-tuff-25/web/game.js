@@ -5,7 +5,7 @@ const $ = id => document.getElementById(id), App = window.App || null; // App: p
 /* no aplicativo, o progresso também fica guardado fora da página e manda sobre o localStorage */
 if (App) try { const a = JSON.parse(App.all()); if (a._) { for (const k in a) if (k.startsWith('xtuff.')) localStorage.setItem(k, a[k]); } else { for (const k of Object.keys(localStorage)) if (k.startsWith('xtuff.')) App.put(k, localStorage.getItem(k)); App.put('_', '1'); } } catch { }
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('xtuff.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { const s = JSON.stringify(v); if (App) App.put('xtuff.' + k, s); localStorage.setItem('xtuff.' + k, s); } catch { } } };
-const VERSION = 'Versão 4.2', G = 9.81, opt = store.get('opt', { track: 4, paint: 0, sound: true, quality: 'auto' });
+const VERSION = 'Versão 4.3', G = 9.81, opt = store.get('opt', { track: 4, paint: 0, sound: true, quality: 'auto' });
 /* perfil, carteira e guarda-roupa */
 const gar = store.get('gar', null) || { pts: Object.keys(localStorage).filter(k => k.startsWith('xtuff.rec.')).reduce((a, k) => a + (store.get(k.slice(6), {}).score || 0), 0), own: [], sex: 'm', bike: 'viking', out: 'equipe', hel: opt.helmet ? 'cross' : 'enduro', kit: 'basico' }; gar.tr = gar.tr || ['hands', 'table', 'sup']; gar.duel = gar.duel || { by: 'time', n: 2, pl: [{ sex: 'm', paint: 0, bike: 'viking', out: 'equipe', hel: 'enduro' }, { sex: 'f', paint: 2, bike: 'viking', out: 'equipe', hel: 'cross' }] };
 const saveGar = () => store.set('gar', gar), owns = i => !i.price || gar.own.includes(i.id), nf = n => n.toLocaleString('pt-BR');
@@ -23,18 +23,29 @@ setBike(itemOf('bike', gar.bike)); scene.add(root);
 
 /* ---------- Resolução adaptativa ---------- */
 let pr = 1, prMax = 1;
-function quality() { const d = devicePixelRatio || 1; prMax = { auto: Math.min(d, 1.5), alta: Math.min(d, 2), leve: Math.min(d, .9) }[opt.quality] || 1; tier = opt.quality === 'leve' ? 0 : 2; post.grade = opt.natural ? 0 : 1; pr = prMax; world.lite(opt.quality === 'leve'); const s = opt.quality === 'leve' ? 1024 : 2048; if (world.sun.shadow.mapSize.x !== s) { world.sun.shadow.mapSize.set(s, s); if (world.sun.shadow.map) { world.sun.shadow.map.dispose(); world.sun.shadow.map = null; } } resize(); }
+/* aparelhos com chip gráfico de entrada (Galaxy Tab S6 Lite e parecidos) já começam no modo rápido */
+const WEAK = (() => { try { const g = renderer.getContext(), e = g.getExtension('WEBGL_debug_renderer_info'), n = String(g.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : g.RENDERER)); return /Mali-(4\d\d|T\d|G31\b|G5[12]\b|G7[12]\b)|Adreno\D*([345]\d\d|61\d)\b|PowerVR/i.test(n); } catch (e) { return false; } })();
+if (WEAK && !opt.q43) { opt.quality = 'auto'; opt.q43 = true; store.set('opt', opt); } // quem estava no "leve" passa para o novo modo
+const isFast = () => opt.quality === 'rapido' || (opt.quality === 'auto' && (WEAK || !!opt.weak)), prFast = () => Math.min(devicePixelRatio || 1, 620 / Math.min(innerWidth, innerHeight));
+function goFast() { tier = 0; prMax = pr = prFast(); world.lite(true); world.setFast(true); bare(); }
+/* verniz: uma segunda camada de reflexo em cada pixel da bike e do capacete; no modo rápido fica de fora */
+function bare() { for (const o of [root, ...ghosts.filter(Boolean).map(g => g.root)]) o.traverse(m => { m = m.material; if (!m || !m.isMeshPhysicalMaterial) return; if (m.userData.cc === undefined) m.userData.cc = m.clearcoat; const v = world.fast ? 0 : m.userData.cc; if (m.clearcoat !== v) { m.clearcoat = v; m.needsUpdate = true; } }); }
+function quality() { if (isFast()) { post.grade = opt.natural ? 0 : 1; goFast(); resize(); return; } world.setFast(false); bare(); const d = devicePixelRatio || 1; prMax = { auto: Math.min(d, 1.5), alta: Math.min(d, 2), leve: Math.min(d, .9) }[opt.quality] || 1; tier = opt.quality === 'leve' ? 0 : 2; post.grade = opt.natural ? 0 : 1; pr = prMax; world.lite(opt.quality === 'leve'); const s = opt.quality === 'leve' ? 1024 : 2048; if (world.sun.shadow.mapSize.x !== s) { world.sun.shadow.mapSize.set(s, s); if (world.sun.shadow.map) { world.sun.shadow.map.dispose(); world.sun.shadow.map = null; } } resize(); }
 function resize() { renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); post.setup(renderer.domElement.width, renderer.domElement.height, tier); $('vig').hidden = post.tier > 0; }
 addEventListener('resize', resize);
 let slowT = 0, frames = 0;
-function adapt(dt) { if (opt.quality !== 'auto') return; slowT += dt; if (++frames < 45) return; const a = slowT / frames; slowT = frames = 0; const o = pr; if (a > 1 / 40) { if (pr > prMax * .72) pr *= .87; else if (tier > 0) { tier--; pr = prMax * .85; if (!tier) world.lite(true); resize(); return; } else pr = Math.max(.5, pr * .87); } else if (a < 1 / 57 && pr < prMax) pr = Math.min(prMax, pr * 1.05); if (Math.abs(o - pr) > .01) resize(); }
+function adapt(dt) { if (opt.quality === 'alta' || (opt.quality === 'leve' && mode === 'pause')) return; slowT += dt; if (++frames < 45 && !(slowT > 3 && frames > 7)) return; const a = slowT / frames; slowT = frames = 0; const o = pr; if (world.fast) { if (a > 1 / 36 && pr > prMax * .56) { pr *= .87; resize(); } return; } if (opt.quality === 'leve') { if (a > 1 / 24) { opt.quality = 'auto'; opt.weak = true; save(); goFast(); resize(); menuUI(); } return; } if (a > 1 / 20 || (a > 1 / 40 && tier === 0 && pr <= prMax * .72)) { opt.weak = true; save(); goFast(); resize(); return; } if (a > 1 / 40) { if (pr > prMax * .72) pr *= .87; else if (tier > 0) { tier--; pr = prMax * .85; if (!tier) world.lite(true); resize(); return; } else pr = Math.max(.5, pr * .87); } else if (a < 1 / 57 && pr < prMax) pr = Math.min(prMax, pr * 1.05); if (Math.abs(o - pr) > .01) resize(); }
 
 /* ---------- Partículas de poeira ---------- */
 /* farol da pista noturna */
 const lamp = new THREE.SpotLight(0xfff0d6, 0, 75, .72, 1, 1.6); lamp.visible = false; scene.add(lamp, lamp.target); const lp = V3(0, 0, 0), ld = V3(0, 0, -1);
 const post = new Post(renderer, world); let tier = 2;
 function headlight() { if (!lamp.visible) return; root.updateMatrixWorld(true); bike.st.localToWorld(lp.set(0, .115, -.13)); ld.set(0, -.12, -1).transformDirection(bike.st.matrixWorld); lamp.position.copy(lp); lamp.target.position.copy(lp).addScaledVector(ld, 10); lamp.target.updateMatrixWorld(); }
-function draw() { headlight(); post.render(scene, cam, { speed: calm || mode !== 'ride' ? 0 : Math.min(1.25, clamp((P.v - 8) / 11, 0, 1) + P.boost * .3), time, lamp: lamp.visible, lampPos: lp, lampDir: ld }); }
+/* sombra simples do modo rápido: uma mancha no chão embaixo de cada bike */
+const blobs = [], blobG = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), blobM = new THREE.MeshBasicMaterial({ map: T.puff, color: 0, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, fog: false });
+function blob() { const L = [root, ...ghosts.filter(Boolean).map(g => g.root)]; while (blobs.length < L.length) { const m = new THREE.Mesh(blobG, blobM.clone()); m.rotation.order = 'YXZ'; m.renderOrder = 1; blobs.push(m); scene.add(m); }
+  blobs.forEach((m, i) => { const o = L[i]; m.visible = !!(world.fast && o && o.visible); if (!m.visible) return; const x = o.position.x, d = -o.position.z, y = C.H(x, d), h = Math.max(0, o.position.y - y), k = 1 + h * .25; m.position.set(x, y + .03, -d); m.rotation.set(Math.atan((C.H(x, d + .7) - C.H(x, d - .7)) / 1.4), o.rotation.y, 0); m.scale.set(1.15 * k, 1, 2.5 * k); m.material.opacity = .85 / (1 + h * .7); }); }
+function draw() { headlight(); if (world.fast || blobs.length) blob(); post.render(scene, cam, { speed: calm || mode !== 'ride' ? 0 : Math.min(1.25, clamp((P.v - 8) / 11, 0, 1) + P.boost * .3), time, lamp: lamp.visible, lampPos: lp, lampDir: ld }); }
 cam.layers.enable(1);
 /* neve caindo: uma caixa de flocos que acompanha a câmera */
 const fallU = { uT: windU, uC: { value: new THREE.Vector3() }, k: { value: 600 }, map: { value: T.puff } }, fallG = new THREE.BufferGeometry(); { const a = new Float32Array(1500 * 3); for (let i = 0; i < a.length; i++) a[i] = Math.random(); fallG.setAttribute('position', new THREE.BufferAttribute(a, 3)); }
@@ -63,8 +74,8 @@ function mix(dt) { const c = snd.ctx; if (!c) return; const on = mode === 'ride'
   if (on && !pedalling && !P.boost && v > 1) { tick += v * dt * 5; if (tick > 1) { tick %= 1; hitSnd(6500, .05, .02); } } }
 
 /* ---------- Entrada ---------- */
-const inp = { x: 0, y: 0, pedal: false, brake: false, jump: false, s0: false, s1: false, s2: false, turbo: false }, keys = {}, touch = { x: 0, y: 0 }, held = {};
-const KM = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd', Space: 'jump', KeyJ: 's2', KeyK: 's1', KeyL: 's0', ShiftLeft: 'turbo', ShiftRight: 'turbo' };
+const inp = { x: 0, y: 0, pedal: false, brake: false, jump: false, s0: false, s1: false, s2: false, turbo: false, wheel: 0 }, keys = {}, touch = { x: 0, y: 0 }, held = {};
+const KM = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd', Space: 'jump', KeyJ: 's2', KeyK: 's1', KeyL: 's0', KeyQ: 'wheel', ShiftLeft: 'turbo', ShiftRight: 'turbo' };
 addEventListener('keydown', e => { if (e.code === 'Escape' || e.code === 'KeyP') { if (mode === 'ride') pause(); else if (mode === 'pause') resume(); else if (mode === 'shop' || mode === 'duel') toMenu(); return; } if (e.code === 'KeyR' && mode === 'ride' && !duel && !net && !e.repeat) return begin(); const k = KM[e.code]; if (k && mode === 'ride') { keys[k] = true; e.preventDefault(); } });
 addEventListener('keyup', e => { const k = KM[e.code]; if (k) keys[k] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; for (const k in held) held[k] = false; if (mode === 'ride') pause(); });
@@ -77,20 +88,26 @@ const endStick = e => { if (e.pointerId !== sid) return; sid = null; touch.x = t
 zone.addEventListener('pointerup', endStick); zone.addEventListener('pointercancel', endStick);
 document.querySelectorAll('[data-k]').forEach(b => { const k = b.dataset.k, set = v => { held[k] = v; b.classList.toggle('on', v); }; b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture(e.pointerId); set(true); }); for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(n, () => set(false)); });
 addEventListener('contextmenu', e => e.preventDefault());
-function readInput(dt) { const kx = (keys.r ? 1 : 0) - (keys.l ? 1 : 0), ky = (keys.d ? 1 : 0) - (keys.u ? 1 : 0), tx = clamp(kx + touch.x, -1, 1); inp.x += (tx - inp.x) * Math.min(1, dt * 11); inp.y = clamp(ky + touch.y, -1, 1); inp.pedal = !!(keys.u || held.pedal); inp.brake = !!(keys.d || held.brake); for (const k of ['jump', 's0', 's1', 's2', 'turbo']) inp[k] = !!(keys[k] || held[k]); if (game.auto) game.auto(inp, P); }
+function readInput(dt) { const kx = (keys.r ? 1 : 0) - (keys.l ? 1 : 0), ky = (keys.d ? 1 : 0) - (keys.u ? 1 : 0), tx = clamp(kx + touch.x, -1, 1); inp.x += (tx - inp.x) * Math.min(1, dt * 11); inp.y = clamp(ky + touch.y, -1, 1); inp.pedal = !!(keys.u || held.pedal); inp.brake = !!(keys.d || held.brake); inp.wheel = keys.wheel ? .8 : Math.max(0, touch.y); for (const k of ['jump', 's0', 's1', 's2', 'turbo']) inp[k] = !!(keys[k] || held[k]); if (game.auto) game.auto(inp, P); }
 
 /* ---------- Estado e física ---------- */
 let mode = 'menu', time = 0, clock = 0, score = 0, best = { air: 0, combo: 0, falls: 0 }, count = 0, pedalling = false;
-const P = { x: 0, d: 0, y: 0, v: 0, vy: 0, yaw: 0, pitch: 0, lean: 0, spin: 0, flip: 0, air: false, airT: 0, charge: 0, gvy: 0, crash: 0, sup: 0, table: 0, hands: 0, nofoot: 0, cancan: 0, seat: 0, rk: null, rp: 0, rl: null, held: 0, tricks: {}, susp: 0, sv: 0, slide: 0, crouch: 0, steer: 0, boost: 0, batt: 1, turbo: false };
+const P = { x: 0, d: 0, y: 0, v: 0, vy: 0, yaw: 0, pitch: 0, lean: 0, spin: 0, flip: 0, air: false, airT: 0, charge: 0, gvy: 0, crash: 0, sup: 0, table: 0, hands: 0, nofoot: 0, cancan: 0, seat: 0, rk: null, rp: 0, rl: null, held: 0, tricks: {}, susp: 0, sv: 0, slide: 0, crouch: 0, steer: 0, boost: 0, batt: 1, turbo: false, wh: 0, whT: 0, hold: false };
 let C;
 const Hh = (x, d) => C.H(x, d);
 const noTrick = () => { for (const k of HOLDS) P[k] = 0; P.rk = P.rl = null; P.rp = 0; };
-function place(d, v) { noTrick(); Object.assign(P, { d, x: C.C(d), y: Hh(C.C(d), d), v, vy: 0, yaw: C.yaw(d), lean: 0, spin: 0, flip: 0, air: false, airT: 0, crash: 0, charge: 0, sup: 0, table: 0, hands: 0, susp: 0, sv: 0, crouch: 0, tricks: {}, gvy: 0, turbo: false }); P.pitch = groundPitch(); }
+function place(d, v) { noTrick(); Object.assign(P, { d, x: C.C(d), y: Hh(C.C(d), d), v, vy: 0, yaw: C.yaw(d), lean: 0, spin: 0, flip: 0, air: false, airT: 0, crash: 0, charge: 0, sup: 0, table: 0, hands: 0, susp: 0, sv: 0, crouch: 0, tricks: {}, gvy: 0, turbo: false, wh: 0, whT: 0, hold: false }); P.pitch = groundPitch(); }
 function groundPitch() { const s = Math.sin(P.yaw), c = Math.cos(P.yaw), h = Hh(P.x, P.d), r = Hh(P.x - s * .5, P.d - c * .5); let f = Hh(P.x + s * .6, P.d + c * .6); const ex = h + (h - r) * 1.2; if (f < ex - .3) f = ex; P.gy = (r * .6 + f * .5) / 1.1; return Math.atan2(f - r, 1.1); }
 const wrap = a => { a = (a + Math.PI) % TAU; if (a < 0) a += TAU; return a - Math.PI; };
 function say(t, pts) { const e = $('trick'); e.innerHTML = ''; const b = document.createElement('b'); b.textContent = t; e.append(b); if (pts) { const s = document.createElement('span'); s.textContent = '+' + pts; e.append(s); } e.classList.remove('go'); void e.offsetWidth; e.classList.add('go'); }
-function launch(vy) { mk = null; P.air = true; P.airT = 0; P.vy = vy; P.spin = 0; P.flip = 0; P.p0 = P.pitch; P.tricks = {}; P.rk = P.rl = null; P.rp = 0; }
-function crash(why) { if (P.crash) return; mk = null; P.crash = .001; P.cv = P.v; P.air = false; best.falls++; say(why || 'Queda'); hitSnd(420, .9, .45); hitSnd(2400, .3, .25); puff(P.x, P.y, -P.d, 26, 3.4, 1.5); if (navigator.vibrate) try { navigator.vibrate(140); } catch { } }
+function launch(vy) { if (P.wh > .15) { P.hold = vy < 4.5; wheelEnd(); } mk = null; P.air = true; P.airT = 0; P.vy = vy; P.spin = 0; P.flip = 0; P.p0 = P.pitch; P.tricks = {}; P.rk = P.rl = null; P.rp = 0; }
+/* andar em uma roda: o quanto puxa define a altura; quem encosta a roda da frente recebe os pontos pelo tempo */
+function wheelie(dt) {
+  const on = inp.wheel > .35 && !inp.brake && P.v > 2 && mode === 'ride', goal = on ? .3 + .42 * sstep(.35, 1, inp.wheel) + Math.sin(time * 5.3) * .025 : 0;
+  P.wh += (goal - P.wh) * Math.min(1, dt * (on ? 5 : 7)); if (P.wh > .22 && on) { P.whT += dt; P.v *= 1 - .035 * dt; } else if (P.whT && P.wh < .1) { hitSnd(260, .3, .12); P.sv -= .5; wheelEnd(); } if (P.wh < .004) P.wh = 0;
+}
+function wheelEnd() { const t = P.whT; P.whT = 0; if (t < 1) return; const n = Math.round(t * 8) * 10; earn(n); say('Wheelie ' + t.toFixed(1).replace('.', ',') + ' s', n); ding([660, 880]); }
+function crash(why) { if (P.crash) return; P.whT = 0; mk = null; P.crash = .001; P.cv = P.v; P.air = false; best.falls++; say(why || 'Queda'); hitSnd(420, .9, .45); hitSnd(2400, .3, .25); puff(P.x, P.y, -P.d, 26, 3.4, 1.5); if (navigator.vibrate) try { navigator.vibrate(140); } catch { } }
 let tough = 1, runPts = 0;
 function earn(n) { score += n; runPts += n; gar.pts += n; saveGar(); if (bike.electric) P.batt = Math.min(1, P.batt + n / 5000); }
 function land(gp) {
@@ -107,9 +124,10 @@ function land(gp) {
   if (pts && t > .55) { const cl = dp < .22 && ds < .25; if (cl && names.length) { pts = Math.round(pts * 1.25 / 10) * 10; } earn(pts); best.combo = Math.max(best.combo, pts); say(names.length ? names.join(' + ') + (cl ? ', pouso limpo' : '') : t.toFixed(1).replace('.', ',') + ' s no ar', pts); if (names.length) ding(m > 1 ? [660, 880, 1320] : [660, 990]); }
   P.pitch = gp; P.spin = 0; P.flip = 0;
 }
-let mk = null; function markWheels() { const s = Math.sin(P.yaw), c = Math.cos(P.yaw), n = [P.d + c * .63, P.x + s * .63, P.d - c * .5, P.x - s * .5]; if (mk && Math.abs(n[0] - mk[0]) < 2) for (const k of [0, 2]) for (let i = Math.ceil(mk[k] * 10); i <= n[k] * 10; i++) { const f = clamp((i / 10 - mk[k]) / Math.max(1e-4, n[k] - mk[k]), 0, 1); world.mark(i / 10, lerp(mk[k + 1], n[k + 1], f), k === 2, true); } mk = n; }
+let mk = null; function markWheels() { const s = Math.sin(P.yaw), c = Math.cos(P.yaw), n = [P.d + c * .63, P.x + s * .63, P.d - c * .5, P.x - s * .5]; if (mk && Math.abs(n[0] - mk[0]) < 2) for (const k of P.wh > .08 ? [2] : [0, 2]) for (let i = Math.ceil(mk[k] * 10); i <= n[k] * 10; i++) { const f = clamp((i / 10 - mk[k]) / Math.max(1e-4, n[k] - mk[k]), 0, 1); world.mark(i / 10, lerp(mk[k + 1], n[k + 1], f), k === 2, true); } mk = n; }
 function step(dt) {
   if (P.crash) { // queda: a bike escorrega e o ciclista rola
+    P.wh *= 1 - Math.min(1, dt * 8);
     P.boost *= 1 - 5 * dt; P.crash += dt; P.cv *= 1 - 1.9 * dt; const cy = C.yaw(P.d); P.d += Math.cos(cy) * P.cv * dt; P.x += Math.sin(cy) * P.cv * dt; P.y = Hh(P.x, P.d); if (P.cv > 2.5 && Math.random() < .5) puff(P.x, P.y, -P.d, 1, 1.4, 1.3);
     if (P.crash > 2.1) { let d = Math.max(2, P.d - 6); for (const f of C.feats) if (d > f.a - 14 && d < f.b + 2) d = f.type === 'drop' ? f.d - 20 : f.a - 16; place(Math.max(2, d), 5); snap = true; } return;
   }
@@ -123,7 +141,7 @@ function step(dt) {
     const rate = 2.05 / (1 + P.v * .045) * Math.min(1, P.v / 2.5), want = inp.x * rate; P.steer += (want - P.steer) * Math.min(1, dt * 9); P.yaw += P.steer * dt;
     const free = 1 - Math.abs(inp.x) * .75; P.yaw += wrap(tyaw - P.yaw) * dt * 3.2 * free * Math.min(1, P.v / 4); P.yaw -= clamp(lat / HALF, -2, 2) * dt * .3 * free;
     P.yaw = tyaw + clamp(wrap(P.yaw - tyaw), -1.15, 1.15); if (Math.abs(lat) > 24) P.yaw -= Math.sign(lat) * dt * 3;
-    const gp = groundPitch(), slope = Math.tan(gp); let a = -G * Math.sin(gp) * .92; pedalling = inp.pedal && !inp.brake && P.v < 16.5;
+    wheelie(dt); const gp = groundPitch(), slope = Math.tan(gp); let a = -G * Math.sin(gp) * .92; pedalling = inp.pedal && !inp.brake && P.v < 16.5;
     if (pedalling) a += (4.4 * (1 - P.v / 17.5) + (P.v < 4 ? 1.6 : 0)) * B.acc; if (P.turbo) a += 12 * clamp(1 - P.v / 26, 0, 1) + (P.v < 6 ? 2 : 0); a -= .25 + .0052 * P.v * P.v + (off ? 1.1 + P.v * .16 : 0) + Math.abs(P.steer) * P.v * .07; if (inp.brake) a -= off ? 5 : 7.5;
     P.v = clamp(P.v + a * dt, 0, 27); if (mode === 'done') P.v = Math.max(0, P.v - 7 * dt); if (P.v < 1.6 && mode === 'ride' && !inp.brake) P.v += 1.5 * dt * (gp > .15 ? 3 : 1);
     const vh = P.v * Math.cos(gp), y0 = Hh(P.x, P.d); P.x += Math.sin(P.yaw) * vh * dt; P.d += Math.cos(P.yaw) * vh * dt; const y1 = Hh(P.x, P.d), up = P.y + P.gvy * dt - .5 * G * dt * dt;
@@ -142,7 +160,7 @@ function step(dt) {
     for (const k of HOLDS) { P[k] += ((tr === k ? 1 : 0) - P[k]) * Math.min(1, dt * (tr === k ? 9 : 12)); if (P[k] > .7) P.tricks[k] = (P.tricks[k] || 0) + dt; }
     // giros: um toque, uma volta; precisa terminar antes de pousar
     if (P.rk) { P.rp += dt / itemOf('man', P.rk).spin; if (P.rp >= 1) { P.tricks[P.rk] = (P.tricks[P.rk] || 0) + 1; P.rk = null; P.rp = 0; hitSnd(1800, .25, .06); } } else if (mt && mt.spin && P.rl !== mt.id && HOLDS.every(k => P[k] < .25)) { P.rk = mt.id; P.rp = 0; } P.rl = mt && mt.id;
-    const goal = Math.atan2(P.vy, Math.max(P.v, 4)) * .75; const fy = Math.abs(inp.y) > .35 ? inp.y : 0, fx = Math.abs(inp.x) > .45 && !fy ? inp.x : 0;
+    const goal = Math.atan2(P.vy, Math.max(P.v, 4)) * .75; P.wh *= 1 - Math.min(1, dt * 6); if (P.hold && Math.abs(inp.y) < .2) P.hold = false; const fy = Math.abs(inp.y) > .35 && !P.hold ? inp.y : 0, fx = Math.abs(inp.x) > .45 && !fy ? inp.x : 0;
     if (fy && P.airT > .06) { const w = fy * 7.2 * dt; P.flip += w; P.pitch += w; } else { const e = wrap(goal - P.pitch); const w = Math.abs(e) > 1.9 ? 0 : clamp(e * 5, -6, 6) * dt; P.pitch += w; if (Math.abs(P.flip) > .3) P.flip += w; }
     if (fx && P.airT > .06) P.spin += fx * 6.8 * dt; else { const e = wrap(-P.spin); if (Math.abs(e) < 1.9) P.spin += clamp(e * 5, -6, 6) * dt; }
     P.lean *= 1 - 3 * dt; const g = Hh(P.x, P.d); if (P.y <= g) { P.y = g; land(groundPitch()); P.gvy = Math.sin(P.pitch) * P.v; }
@@ -158,7 +176,8 @@ function visual(dt) {
   const cw = inp.jump && !P.air ? 1 : P.air ? .25 + .3 * sstep(.3, 1, P.airT) : clamp(.18 - P.susp * 5 + (P.v > 11 && !pedalling ? .25 : 0), 0, 1); P.crouch += (cw - P.crouch) * Math.min(1, dt * 12);
   let y = P.air || P.crash || P.gy === undefined ? P.y : P.gy; if (!P.crash && !P.air) y += P.susp * .25; if (mode === 'shop' && tab === 'man') y += showTrick();
   let ox = P.x, oz = -P.d; if (P.air) { const o = V3(0, .85, 0).applyEuler(new THREE.Euler(P.pitch, -(P.yaw + P.spin), 0, 'YXZ')); ox -= o.x; y += .85 - o.y; oz -= o.z; }
-  Object.assign(S, { x: ox, y, z: oz, rx: P.pitch, ry: -(P.yaw + P.spin), rz: -P.lean, st: -clamp(P.air ? inp.x * .1 : P.steer * .32 / (1 + P.v * .06) + P.lean * .1, -.5, .5), wr, ca, crash: P.crash, v: P.crash ? P.cv : P.v, crouch: P.crouch, steer: P.steer, lean: P.lean + inp.x * .25, look: P.air ? 0 : -P.pitch * .4, ped: pedalling ? 1 : 0, boost: P.boost, rk: P.rk, rp: P.rp }); for (const k of HOLDS) S[k] = P[k];
+  if (P.wh) { const E = new THREE.Euler(P.pitch, -(P.yaw + P.spin), 0, 'YXZ'), a = V3(0, bike.wr, .5).applyEuler(E); E.x += P.wh; a.sub(V3(0, bike.wr, .5).applyEuler(E)); ox += a.x; y += a.y; oz += a.z; } // gira em volta da roda de trás
+  Object.assign(S, { x: ox, y, z: oz, rx: P.pitch + P.wh, ry: -(P.yaw + P.spin), rz: -P.lean, st: -clamp(P.air ? inp.x * .1 : P.steer * .32 / (1 + P.v * .06) + P.lean * .1, -.5, .5), wr, ca, crash: P.crash, v: P.crash ? P.cv : P.v, crouch: P.crouch, steer: P.steer, lean: P.lean + inp.x * .25, look: P.air ? 0 : -P.pitch * .4 - P.wh * 1.1, ped: pedalling ? 1 : 0, boost: P.boost, rk: P.rk, rp: P.rp }); for (const k of HOLDS) S[k] = P[k];
   applyPose(S, root, bike, rider); ghostStep();
 }
 const S = {}, qa = new THREE.Quaternion();
@@ -223,7 +242,7 @@ const recs = id => store.get('rec.' + id, {});
 function menuUI() {
   $('tracks').innerHTML = TRACKS.map((t, i) => { const r = recs(t.id); return `<button type="button" role="radio" id="t-${t.id}" data-i="${i}" aria-checked="${i === opt.track}"><b>${t.name}</b><span>${t.info}</span><em>${(t.len / 1000).toFixed(1).replace('.', ',')} km${r.time ? ' · recorde ' + fmt(r.time) + ' · ' + r.score + ' pts' : ''}</em></button>`; }).join('');
   $('paints').innerHTML = PAINTS.map(([n, c], i) => `<button type="button" role="radio" id="c-${i}" data-i="${i}" aria-checked="${i === opt.paint}" aria-label="${n}" title="${n}" style="--c:#${c.toString(16).padStart(6, '0')}"></button>`).join('');
-  $('snd').setAttribute('aria-pressed', opt.sound); $('snd').textContent = opt.sound ? 'Som ligado' : 'Som desligado'; $('ql').textContent = 'Gráficos: ' + { auto: 'automático', alta: 'cinema', leve: 'leve' }[opt.quality]; $('cg').textContent = opt.natural ? 'Cor natural' : 'Cor de cinema'; $('paints').hidden = gar.bike !== 'viking'; $('shopb').querySelector('span').textContent = nf(gar.pts) + ' pontos'; for (const k of ['m', 'f']) $('sx-' + k).setAttribute('aria-checked', gar.sex === k); $('cg').disabled = opt.quality === 'leve';
+  $('snd').setAttribute('aria-pressed', opt.sound); $('snd').textContent = opt.sound ? 'Som ligado' : 'Som desligado'; $('ql').textContent = 'Gráficos: ' + { auto: 'automático', alta: 'cinema', leve: 'leve', rapido: 'rápido' }[opt.quality]; $('cg').textContent = opt.natural ? 'Cor natural' : 'Cor de cinema'; $('paints').hidden = gar.bike !== 'viking'; $('shopb').querySelector('span').textContent = nf(gar.pts) + ' pontos'; for (const k of ['m', 'f']) $('sx-' + k).setAttribute('aria-checked', gar.sex === k); $('cg').disabled = opt.quality === 'leve';
 }
 /* aplica o que está em uso, ou o item em prova na loja */
 let trial = null, tab = 'bike';
@@ -231,7 +250,7 @@ let pick = 'nofoot'; // manobra mostrada na loja
 let seat = 0; // jogador da vez no desafio
 const who = () => (duel || mode === 'duel' && !net && $('dwhere').dataset.v !== 'lan') ? { ...gar, ...gar.duel.pl[seat] } : { ...gar, paint: opt.paint };
 const worn = k => trial && tab === k ? trial : itemOf(k, who()[k]);
-function setPaint() { const w = who(), pc = PAINTS[w.paint][1]; setBike(worn('bike')); lampOn(); garage.viking && garage.viking.m.paint.color.set(pc); const kit = worn('kit'); tough = 1 + kit.tough; rider.setHelmet(worn('hel')); rider.kit = kit; rider.dress(worn('out'), pc); rider.body(w.sex === 'f'); envMaps(); document.documentElement.style.setProperty('--pc', '#' + pc.toString(16).padStart(6, '0')); }
+function setPaint() { const w = who(), pc = PAINTS[w.paint][1]; setBike(worn('bike')); lampOn(); garage.viking && garage.viking.m.paint.color.set(pc); const kit = worn('kit'); tough = 1 + kit.tough; rider.setHelmet(worn('hel')); rider.kit = kit; rider.dress(worn('out'), pc); rider.body(w.sex === 'f'); envMaps(); document.documentElement.style.setProperty('--pc', '#' + pc.toString(16).padStart(6, '0')); if (world.fast) bare(); }
 function slots() { gar.tr.forEach((id, i) => { const m = itemOf('man', id), b = document.querySelector(`[data-k=s${i}]`); b.innerHTML = m.short; b.setAttribute('aria-label', m.name); }); }
 function lampOn() { const t = TRACKS[opt.track]; bike.lampM.emissiveIntensity = t.night || t.snow ? 14 : .6; }
 function shopUI() {
@@ -244,13 +263,13 @@ function shopUI() {
 function openShop() { trial = null; shopUI(); screen('shop'); $('items').scrollTop = 0; }
 function loadTrack() { world.load(TRACKS[opt.track]); C = world.course; const nt = TRACKS[opt.track].night; dustU.col.value.set(0xb59a76).multiplyScalar(nt ? .05 : 1); const sn = TRACKS[opt.track].snow; if (sn) dustU.col.value.set(0xf2f0f4); fall.visible = !!sn; lamp.visible = !!(nt || sn); lamp.intensity = nt ? 230 : sn ? 45 : 0; lampOn(); place(14, 0); snap = true; capture(); }
 /* reflexo do cenário real na pintura, no capacete e nos óculos */
-function capture() { const pm = new THREE.PMREMGenerator(renderer); const fv = fall.visible; hideGhosts(); root.visible = dust.visible = drops.visible = fall.visible = false; world.sky.position.set(P.x, P.y + 1, -P.d); world.sky.scale.setScalar(20); if (world.mt) world.mt.position.set(P.x, P.y, -P.d); world.update(P.d, P.x, P.y); scene.position.set(-P.x, -P.y - 1.1, P.d); scene.updateMatrixWorld(true); const rt = pm.fromScene(scene, 0, .1, 4000); scene.position.set(0, 0, 0); scene.updateMatrixWorld(true); root.visible = dust.visible = drops.visible = true; fall.visible = fv; if (envRT) envRT.dispose(); envRT = rt; envMaps(); pm.dispose(); }
+function capture() { if (world.fast) return; const pm = new THREE.PMREMGenerator(renderer); const fv = fall.visible; hideGhosts(); root.visible = dust.visible = drops.visible = fall.visible = false; world.sky.position.set(P.x, P.y + 1, -P.d); world.sky.scale.setScalar(20); if (world.mt) world.mt.position.set(P.x, P.y, -P.d); world.update(P.d, P.x, P.y); scene.position.set(-P.x, -P.y - 1.1, P.d); scene.updateMatrixWorld(true); const rt = pm.fromScene(scene, 0, .1, 4000); scene.position.set(0, 0, 0); scene.updateMatrixWorld(true); root.visible = dust.visible = drops.visible = true; fall.visible = fv; if (envRT) envRT.dispose(); envRT = rt; envMaps(); pm.dispose(); }
 let envRT = null; function envMaps() { if (envRT) for (const m of [...bike.shiny, bike.shinyRim, ...rider.m.shells, rider.m.lens, rider.m.armor, ...ghosts.filter(g => g && g.bike).flatMap(g => [...g.bike.shiny, g.bike.shinyRim, ...g.rider.m.shells, g.rider.m.lens, g.rider.m.armor])]) if (m.envMap !== envRT.texture) { m.envMap = envRT.texture; m.envMapIntensity = 1.15; m.needsUpdate = true; } }
 const save = () => store.set('opt', opt);
 $('tracks').onclick = e => { const b = e.target.closest('button'); if (!b || +b.dataset.i === opt.track) return; opt.track = +b.dataset.i; save(); loadTrack(); menuUI(); $(b.id).focus(); };
 $('paints').onclick = e => { const b = e.target.closest('button'); if (!b) return; opt.paint = +b.dataset.i; save(); setPaint(); menuUI(); $(b.id).focus(); };
 $('snd').onclick = () => { opt.sound = !opt.sound; if (snd.out) snd.out.gain.value = opt.sound ? .8 : 0; save(); menuUI(); };
-$('ql').onclick = () => { opt.quality = { auto: 'alta', alta: 'leve', leve: 'auto' }[opt.quality]; save(); quality(); menuUI(); };
+$('ql').onclick = () => { const f = world.fast; opt.quality = { auto: 'alta', alta: 'leve', leve: 'rapido', rapido: 'auto' }[opt.quality]; opt.weak = false; save(); quality(); if (f !== world.fast) loadTrack(); menuUI(); };
 for (const k of ['m', 'f']) $('sx-' + k).onclick = () => { gar.sex = k; saveGar(); setPaint(); menuUI(); };
 $('shopb').onclick = openShop; $('sback').onclick = () => toMenu();
 $('tabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; trial = null; noTrick(); tab = b.dataset.t; setPaint(); shopUI(); $('items').scrollTop = 0; };
@@ -284,7 +303,7 @@ const myLook = () => ({ sex: gar.sex, paint: opt.paint, bike: gar.bike, out: gar
 const cleanLook = l => { l = l && typeof l === 'object' ? l : {}; return { sex: l.sex === 'f' ? 'f' : 'm', paint: PAINTS[l.paint] && Number.isInteger(l.paint) ? l.paint : 0, bike: itemOf('bike', l.bike).id, out: itemOf('out', l.out).id, hel: itemOf('hel', l.hel).id }; };
 const num = v => typeof v === 'number' && isFinite(v), tell = (o, id = -1, ex = -1) => Lan && Lan.send(id, ex, JSON.stringify(o));
 function leaveNet() { if (Lan && (net || roomT)) Lan.stop(); net = null; rooms.clear(); clearInterval(roomT); roomT = 0; document.body.classList.remove('lan'); }
-const PROTO = 1; // suba quando as mensagens entre aparelhos mudarem
+const PROTO = 2; // suba quando as mensagens entre aparelhos mudarem
 const rooms = new Map(); let roomT = 0, ip = ''; // ip deste aparelho, dado pela ponte
 /* código da sala: o fim do endereço do anfitrião; quem digita completa com o começo do próprio */
 const codeOf = a => a.includes(':') ? a : a.split('.')[3] || '';
@@ -364,6 +383,7 @@ $('pz').onclick = pause; $('go').onclick = () => { audio(); resume(); }; $('agai
 /* botão Voltar do Android: true = tratado pelo jogo */
 window.androidBack = () => { if (mode === 'ride') { pause(); return true; } if (mode === 'pause' || mode === 'done' || mode === 'shop' || mode === 'duel' || mode === 'turn') { toMenu(); return true; } return false; };
 function finish() {
+  wheelEnd();
   const t = TRACKS[opt.track], r = recs(t.id), nt = !r.time || clock < r.time, ns = !r.score || score > r.score; store.set('rec.' + t.id, { time: nt ? clock : r.time, score: ns ? score : r.score }); ding([523, 659, 784, 1046]); if (net) return netFinish(); if (duel) return duelDone(); screen('done'); $('again2').textContent = 'Descer de novo';
   $('rTitle').textContent = nt && ns ? 'Recorde de tempo e pontos' : nt ? 'Novo recorde de tempo' : ns ? 'Novo recorde de pontos' : t.name + ' concluída'; $('rTime').textContent = fmt(clock); $('rScore').textContent = score; $('rMore').textContent = `Maior tempo no ar: ${best.air.toFixed(1).replace('.', ',')} s. Melhor manobra: ${best.combo} pontos. Quedas: ${best.falls}. Saldo para a loja: ${nf(gar.pts)} pontos.`;
 }
@@ -374,7 +394,7 @@ function hud(dt) { hudT -= dt; if (hudT > 0) return; hudT = .06; $('spd').textCo
 let last = 0, acc = 0; const FX = 1 / 120;
 function tickGame(dt) {
   time += dt; windU.value = time;
-  if (mode === 'ride' || mode === 'done') { readInput(dt); if (count > -.6) count -= dt; if (mode === 'done') { inp.pedal = inp.jump = inp.s0 = inp.s1 = inp.s2 = inp.turbo = false; inp.x = inp.y = 0; }
+  if (mode === 'ride' || mode === 'done') { readInput(dt); if (count > -.6) count -= dt; if (mode === 'done') { inp.pedal = inp.jump = inp.s0 = inp.s1 = inp.s2 = inp.turbo = false; inp.wheel = 0; inp.x = inp.y = 0; }
     if (count <= .2) { if (mode === 'ride' ) clock += dt; acc += dt; while (acc >= FX) { step(FX); acc -= FX; } if (mode === 'ride' && P.d >= C.len && !P.crash) finish(); } else pedalling = false; }
   else { pedalling = false; inp.x = inp.y = 0; inp.jump = false; }
   if (mode !== 'pause') { visual(dt); record(); } else if (net && net.race) { clock += dt; ghostStep(); } netSend(); stepDust(mode === 'pause' ? 0 : dt); if (mode !== 'pause') camera(dt); world.update(P.d, P.x, P.y); world.sky.position.copy(cam.position); world.sky.scale.setScalar(20); hud(dt); mix(dt);
@@ -386,7 +406,7 @@ window.appEvent = r => { const u = $('upd'); if (r === 'ready' || r === 'apk') {
 $('upd').onclick = () => { if ($('upd').dataset.r === 'apk') App.download(); else { $('upd').textContent = 'Abrindo a versão nova…'; App.restart(); } };
 function showVer() { $('ver').textContent = VERSION + (App ? ' · Procurar atualização' : ''); }
 showVer();
-const game = window.game = { P, tick: tickGame, render: draw, post, begin, course: () => C, cam, scene, renderer, rider, get bike() { return bike; }, gar, earn, get duel() { return duel; }, get rival() { return rival; }, ghosts, get net() { return net; }, setPaint, slots, mode: () => mode, score: () => score, clock: () => clock, best: () => best, auto: null, manual: false, opt, loadTrack, snap: () => { snap = true; } };
-function loop(t) { requestAnimationFrame(loop); if (game.manual) return; const raw = (t - last) / 1000; last = t; if (raw <= 0) return; tickGame(Math.min(raw, .05)); draw(); if (App && fine < 6 && ++fine === 6) App.ok(); if (raw < .3) adapt(raw); }
+const game = window.game = { P, tick: tickGame, render: draw, post, begin, course: () => C, cam, scene, renderer, rider, get bike() { return bike; }, gar, earn, get duel() { return duel; }, get rival() { return rival; }, ghosts, world, get net() { return net; }, setPaint, slots, mode: () => mode, score: () => score, clock: () => clock, best: () => best, auto: null, manual: false, opt, loadTrack, snap: () => { snap = true; } };
+function loop(t) { requestAnimationFrame(loop); if (game.manual) return; const raw = (t - last) / 1000; last = t; if (raw <= 0) return; tickGame(Math.min(raw, .1)); draw(); if (App && fine < 6 && ++fine === 6) App.ok(); if (raw < 1) adapt(raw); }
 setTimeout(() => { quality(); setPaint(); slots(); loadTrack(); menuUI(); screen('menu'); requestAnimationFrame(t => { last = t; loop(t + 16); }); }, 30);
 }

@@ -13,6 +13,7 @@ Jogo 3D de mountain bike em terceira pessoa. Joga-se sozinho, em dois no mesmo a
 | Virar | direcional | ← → |
 | Pedalar / frear | Pedalar / Freio | ↑ / ↓ |
 | Pular (segure e solte) | Pular | espaço |
+| Andar em uma roda, no chão | direcional para trás | Q |
 | Backflip / frontflip, no ar | direcional para baixo / cima | ↓ / ↑ |
 | 360, no ar | direcional para o lado | ← → |
 | Turbo, só nas elétricas (segure) | Turbo | Shift |
