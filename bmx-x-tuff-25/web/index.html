@@ -43,6 +43,7 @@ h1{margin:0;font-size:clamp(30px,6vh,44px);line-height:.95;white-space:nowrap}
 .col{display:grid;gap:12px}#lrooms button,#lout{min-height:52px;background:#2a2d32;border-radius:4px;font-size:16px}#lhost{background:#fff;color:#17191c;font-weight:700;font-size:18px;min-height:52px;border-radius:4px}#lcode{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;font-size:14px}#lcode input{font:700 20px Roboto,sans-serif;height:48px;width:100%;border:2px solid #7b8088;border-radius:4px;background:#17191c;color:#fff;padding:0 10px;user-select:text;-webkit-user-select:text}#lcode button{height:48px;padding:0 16px;background:#2a2d32;border-radius:4px}#lnum{margin:0;display:flex;align-items:center;justify-content:space-between}#lnum b{font-size:44px;line-height:1;color:#ffb45e}#lpl{list-style:none;margin:0;padding:0;display:grid;gap:6px}#lpl li{display:flex;justify-content:space-between;background:#2a2d32;border-radius:4px;padding:11px 14px;font-size:14px}#lpl b{color:var(--c);font-size:17px}
 #dgo,#lgo{background:#e8480c;font-weight:700;font-size:18px;min-height:52px;border-radius:4px;flex:none}
 .riv{display:none!important}.rival .riv{display:grid!important}.riv .good{color:#7dffa0}.riv .bad{color:#ffb45e}
+#upd{background:#e8480c;font-weight:700;min-height:48px;border-radius:4px;flex:none}#ver{background:none;color:#c3c7cc;font-size:13px;text-align:left;padding:0;min-height:40px;flex:none}#ver:disabled{opacity:1;cursor:default}
 #play{background:#fff;color:#17191c;font-size:27px;padding:10px;border-radius:4px;flex:none}
 .row{display:flex;gap:8px}.row button,.box button{flex:1;min-height:44px;background:#2a2d32;border-radius:4px;font-size:14px;padding:6px 10px}
 .four{display:grid;grid-template-columns:1fr 1.25fr 1fr;flex:none}.keys{margin:0;font-size:13px;color:#c3c7cc}
@@ -85,10 +86,12 @@ h2{margin:0;font-size:34px;line-height:1.05}.box p{margin:0;color:#d3d6da}.res{d
 <div class="seg" role="radiogroup" aria-label="Piloto"><button type="button" role="radio" id="sx-m">Masculino</button><button type="button" role="radio" id="sx-f">Feminino</button></div>
 <div id="tracks" role="radiogroup" aria-label="Trilha"></div>
 <div id="paints" role="radiogroup" aria-label="Cor da bicicleta"></div>
+<button id="upd" type="button" hidden></button>
 <button id="play" type="button">Descer a trilha</button>
 <div class="row two"><button id="shopb" type="button"><b>Lojas</b><span></span></button><button id="duelb" type="button"><b>Desafio</b><span>2 a 4 jogadores</span></button></div>
 <div class="row four"><button id="snd" type="button"></button><button id="ql" type="button"></button><button id="cg" type="button"></button></div>
 <p class="keys">No ar, puxe o direcional para baixo e gire um backflip; para o lado, um 360. Solte a manobra antes de pousar. No teclado: setas, espaço, J, K, L e Shift para o turbo.</p>
+<button id="ver" type="button"></button>
 </div></div>
 
 <div id="shop" class="scr"><div>
@@ -123,6 +126,7 @@ h2{margin:0;font-size:34px;line-height:1.05}.box p{margin:0;color:#d3d6da}.res{d
 <div id="pause" class="scr"><div class="box"><h2>Pausado</h2><button id="go" class="main" type="button">Continuar</button><div class="row"><button id="again" type="button">Recomeçar</button><button id="quit" type="button">Menu</button></div></div></div>
 <div id="done" class="scr"><div class="box"><h2 id="rTitle"></h2><div class="res"><div><span>Tempo</span><span id="rTime" class="n"></span></div><div><span>Pontos</span><span id="rScore" class="n"></span></div></div><p id="rMore"></p><div class="row"><button id="again2" class="main" type="button">Descer de novo</button><button id="quit2" type="button">Menu</button></div></div></div>
 
+<script>addEventListener("error",function(){if(window.App&&!document.body.dataset.mode)App.broken()},true)</script>
 <script src="three.min.js"></script>
 <script src="world.js"></script>
 <script src="rider.js"></script>

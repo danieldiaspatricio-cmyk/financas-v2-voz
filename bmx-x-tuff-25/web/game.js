@@ -1,8 +1,11 @@
 /* Física, câmera, controles, som e interface. */
 'use strict';
 {
-const $ = id => document.getElementById(id), store = { get(k, d) { try { return JSON.parse(localStorage.getItem('xtuff.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('xtuff.' + k, JSON.stringify(v)); } catch { } } };
-const G = 9.81, opt = store.get('opt', { track: 4, paint: 0, sound: true, quality: 'auto' });
+const $ = id => document.getElementById(id), App = window.App || null; // App: ponte do aplicativo Android
+/* no aplicativo, o progresso também fica guardado fora da página e manda sobre o localStorage */
+if (App) try { const a = JSON.parse(App.all()); if (a._) { for (const k in a) if (k.startsWith('xtuff.')) localStorage.setItem(k, a[k]); } else { for (const k of Object.keys(localStorage)) if (k.startsWith('xtuff.')) App.put(k, localStorage.getItem(k)); App.put('_', '1'); } } catch { }
+const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('xtuff.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { const s = JSON.stringify(v); if (App) App.put('xtuff.' + k, s); localStorage.setItem('xtuff.' + k, s); } catch { } } };
+const VERSION = 'Versão 4.2', G = 9.81, opt = store.get('opt', { track: 4, paint: 0, sound: true, quality: 'auto' });
 /* perfil, carteira e guarda-roupa */
 const gar = store.get('gar', null) || { pts: Object.keys(localStorage).filter(k => k.startsWith('xtuff.rec.')).reduce((a, k) => a + (store.get(k.slice(6), {}).score || 0), 0), own: [], sex: 'm', bike: 'viking', out: 'equipe', hel: opt.helmet ? 'cross' : 'enduro', kit: 'basico' }; gar.tr = gar.tr || ['hands', 'table', 'sup']; gar.duel = gar.duel || { by: 'time', n: 2, pl: [{ sex: 'm', paint: 0, bike: 'viking', out: 'equipe', hel: 'enduro' }, { sex: 'f', paint: 2, bike: 'viking', out: 'equipe', hel: 'cross' }] };
 const saveGar = () => store.set('gar', gar), owns = i => !i.price || gar.own.includes(i.id), nf = n => n.toLocaleString('pt-BR');
@@ -280,7 +283,8 @@ const Lan = window.Lan || null; let net = null; // { host, me, pl: {id: {look, b
 const myLook = () => ({ sex: gar.sex, paint: opt.paint, bike: gar.bike, out: gar.out, hel: gar.hel });
 const cleanLook = l => { l = l && typeof l === 'object' ? l : {}; return { sex: l.sex === 'f' ? 'f' : 'm', paint: PAINTS[l.paint] && Number.isInteger(l.paint) ? l.paint : 0, bike: itemOf('bike', l.bike).id, out: itemOf('out', l.out).id, hel: itemOf('hel', l.hel).id }; };
 const num = v => typeof v === 'number' && isFinite(v), tell = (o, id = -1, ex = -1) => Lan && Lan.send(id, ex, JSON.stringify(o));
-function leaveNet() { if (net) { Lan && Lan.stop(); net = null; } rooms.clear(); clearInterval(roomT); document.body.classList.remove('lan'); }
+function leaveNet() { if (Lan && (net || roomT)) Lan.stop(); net = null; rooms.clear(); clearInterval(roomT); roomT = 0; document.body.classList.remove('lan'); }
+const PROTO = 1; // suba quando as mensagens entre aparelhos mudarem
 const rooms = new Map(); let roomT = 0, ip = ''; // ip deste aparelho, dado pela ponte
 /* código da sala: o fim do endereço do anfitrião; quem digita completa com o começo do próprio */
 const codeOf = a => a.includes(':') ? a : a.split('.')[3] || '';
@@ -289,7 +293,7 @@ function joinRoom(ad) { audio(); net = { host: false, me: 0, by: 'time', pl: {} 
 let warn = '', warnT = 0;
 function lanUI(msg) {
   if (msg) { warn = msg; warnT = performance.now() + 8000; } else if (!net && performance.now() < warnT) msg = warn;
-  $('lmsg').textContent = msg || (!Lan ? 'Disponível no aplicativo Android. No navegador, use o desafio neste aparelho.' : !net ? 'Todos precisam estar no mesmo Wi‑Fi, com o jogo 4.1. Um cria a sala; os outros esperam ela aparecer aqui.' : net.host ? 'Peça para os outros abrirem Desafio, Mesmo Wi‑Fi e tocarem na sua sala. Não apareceu? Eles podem digitar o código.' : net.me ? 'Você entrou. O anfitrião escolhe a trilha e dá a largada.' : 'Entrando na sala…');
+  $('lmsg').textContent = msg || (!Lan ? 'Disponível no aplicativo Android. No navegador, use o desafio neste aparelho.' : !net ? 'Todos precisam estar no mesmo Wi‑Fi, com o jogo aberto. Um cria a sala; os outros esperam ela aparecer aqui.' : net.host ? 'Peça para os outros abrirem Desafio, Mesmo Wi‑Fi e tocarem na sua sala. Não apareceu? Eles podem digitar o código.' : net.me ? 'Você entrou. O anfitrião escolhe a trilha e dá a largada.' : 'Entrando na sala…');
   $('lhost').hidden = !Lan || !!net; $('lrooms').hidden = !Lan || !!net; $('lout').hidden = !net; $('lgo').hidden = !(net && net.host); $('lpl').hidden = !net; $('dby2').hidden = !(net && net.host);
   $('lcode').hidden = !Lan || !!net; $('lnum').hidden = !(net && net.host && ip); $('lnum').querySelector('b').textContent = codeOf(ip); $('lip').textContent = ip ? `Este aparelho: ${ip}` : Lan ? 'Este aparelho não está em uma rede Wi‑Fi.' : '';
   if (!net) $('lrooms').innerHTML = rooms.size ? '' : '<p class="note">Procurando salas…</p>'; if (!net) for (const [ad, r] of rooms) { const b = document.createElement('button'); b.type = 'button'; b.dataset.ad = ad; b.textContent = 'Entrar na ' + r.name; $('lrooms').append(b); }
@@ -301,15 +305,16 @@ window.lanEvent = (type, id, data) => {
   if (type === 'room') { if (net || mode !== 'duel') return; const c = data.indexOf('|'), ad = data.slice(0, c), had = rooms.has(ad); if (!had && rooms.size > 7) return; rooms.set(ad, { name: data.slice(c + 1).slice(0, 24), t: performance.now() }); if (!had) lanUI(); return; }
   if (type === 'addr' || type === 'hosting') { if (ip !== data) { ip = /^[\d.:]{0,24}$/.test(data) ? data : ''; if (mode === 'duel') lanUI(); } return; }
   if (!net) return;
-  if (type === 'open') return tell({ t: 'hi', look: myLook() });
+  if (type === 'open') return tell({ t: 'hi', v: PROTO, look: myLook() });
   if (type === 'closed') { const m = data === 'connect' ? 'Não achei a sala. Confira o código e se os aparelhos estão no mesmo Wi‑Fi.' : 'A sala está cheia, foi encerrada ou a conexão caiu.'; toDuel(); searchRooms(); return lanUI(m); }
   if (type === 'left') { if (!net.pl[id]) return; if (net.race) { net.pl[id].gone = true; tell({ t: 'gone', i: id }); ghosts[id] && showGhost(ghosts[id], false); allReady(); standings(); } else { delete net.pl[id]; lobby(); lanUI(); } return; }
   if (type !== 'msg') return; let m; try { m = JSON.parse(data); } catch { return; } if (!m || typeof m !== 'object') return;
   if (net.host) { // mensagens dos convidados: o remetente é o id da conexão, nunca o que ele diz ser
-    if (m.t === 'hi' && !net.race) { net.pl[id] = { look: cleanLook(m.look) }; tell({ t: 'you', i: id }, id); lobby(); lanUI(); return; }
+    if (m.t === 'hi' && !net.race) { if ((m.v ?? 1) !== PROTO) return tell({ t: 'old' }, id); net.pl[id] = { look: cleanLook(m.look) }; tell({ t: 'you', i: id }, id); lobby(); lanUI(); return; }
     if (!net.pl[id]) return; if (m.t === 'ready') { net.pl[id].ready = true; return allReady(); }
     if (m.t === 'st' || m.t === 'fin') { m.i = id; if (peerMsg(m)) tell(m, -1, id); }
   } else if (m.t === 'you' && COL[m.i] && m.i > 0) { net.me = m.i; lanUI(); }
+  else if (m.t === 'old') { toDuel(); searchRooms(); lanUI('Os aparelhos estão com versões diferentes do jogo. Abra todos com internet para atualizar.'); }
   else if (m.t === 'lobby' && m.pl && typeof m.pl === 'object') { const o = net.pl; net.pl = {}; for (let i = 0; i < COL.length; i++) if (m.pl[i]) net.pl[i] = { ...(net.race ? o[i] : null), look: cleanLook(m.pl[i]) }; if (net.back) { net.race = false; if (mode !== 'duel') lobbyScreen(); } lanUI(); }
   else if (m.t === 'go' && TRACKS[m.track]) { net.by = m.by === 'score' ? 'score' : 'time'; prepare(m.track); tell({ t: 'ready' }); }
   else if (m.t === 'start') launchRace(); else if (m.t === 'gone' && net.pl[m.i]) { net.pl[m.i].gone = true; ghosts[m.i] && showGhost(ghosts[m.i], false); standings(); }
@@ -351,7 +356,7 @@ $('dpl').onclick = e => { const b = e.target.closest('button'); if (!b) return; 
 $('dby').onclick = e => { const b = e.target.closest('button'); if (b) { gar.duel.by = b.dataset.v; saveGar(); duelUI(); } }; $('dn').onclick = e => { const b = e.target.closest('button'); if (b) { gar.duel.n = +b.dataset.v; saveGar(); duelUI(); } };
 $('dgo').onclick = () => { audio(); full(); startDuel(0); }; $('ready').onclick = () => { audio(); begin(); }; $('tquit').onclick = () => toMenu();
 function begin() { rec = duel ? { f: [] } : null; $('again').hidden = !!(duel || net); $('again2').hidden = $('again2').disabled = false; $('ready').hidden = false; document.body.classList.toggle('rival', !!(rival || net)); $('rlab').textContent = net ? 'Posição' : 'Rival'; mk = null; world.track.fill(0); world.trackTex.needsUpdate = true; clock = 0; score = runPts = 0; P.batt = 1; P.boost = 0; best = { air: 0, combo: 0, falls: 0 }; place(4, 0); count = 3.2; for (const k in held) held[k] = false; $('trick').classList.remove('go'); snap = true; screen('ride'); world.update(P.d, P.x, P.y, 99); }
-function full() { const e = document.documentElement; if (matchMedia('(pointer:coarse)').matches && e.requestFullscreen && !document.fullscreenElement && location.protocol !== 'file:') e.requestFullscreen({ navigationUI: 'hide' }).then(() => screenLock()).catch(() => { }); }
+function full() { const e = document.documentElement; if (matchMedia('(pointer:coarse)').matches && e.requestFullscreen && !document.fullscreenElement && !App && location.protocol !== 'file:') e.requestFullscreen({ navigationUI: 'hide' }).then(() => screenLock()).catch(() => { }); }
 function screenLock() { try { const o = window.screen.orientation; o && o.lock && o.lock('landscape').catch(() => { }); } catch { } }
 $('play').onclick = () => { audio(); full(); begin(); };
 function pause() { screen('pause'); } function resume() { screen('ride'); }
@@ -374,7 +379,14 @@ function tickGame(dt) {
   else { pedalling = false; inp.x = inp.y = 0; inp.jump = false; }
   if (mode !== 'pause') { visual(dt); record(); } else if (net && net.race) { clock += dt; ghostStep(); } netSend(); stepDust(mode === 'pause' ? 0 : dt); if (mode !== 'pause') camera(dt); world.update(P.d, P.x, P.y); world.sky.position.copy(cam.position); world.sky.scale.setScalar(20); hud(dt); mix(dt);
 }
+/* ---------- Versão e atualização ---------- */
+let asked = false, fine = 0; const VT = { none: 'Você já tem a versão mais nova.', fail: 'Não consegui verificar. Confira a internet.' };
+$('ver').disabled = !App; $('ver').onclick = () => { asked = true; $('ver').textContent = 'Procurando atualização…'; App.check(); };
+window.appEvent = r => { const u = $('upd'); if (r === 'ready' || r === 'apk') { u.hidden = false; u.dataset.r = r; u.textContent = r === 'ready' ? 'Atualização pronta. Tocar para usar' : 'Há um instalador novo. Tocar para baixar'; showVer(); } else if (asked) $('ver').textContent = VT[r] || ''; asked = false; };
+$('upd').onclick = () => { if ($('upd').dataset.r === 'apk') App.download(); else { $('upd').textContent = 'Abrindo a versão nova…'; App.restart(); } };
+function showVer() { $('ver').textContent = VERSION + (App ? ' · Procurar atualização' : ''); }
+showVer();
 const game = window.game = { P, tick: tickGame, render: draw, post, begin, course: () => C, cam, scene, renderer, rider, get bike() { return bike; }, gar, earn, get duel() { return duel; }, get rival() { return rival; }, ghosts, get net() { return net; }, setPaint, slots, mode: () => mode, score: () => score, clock: () => clock, best: () => best, auto: null, manual: false, opt, loadTrack, snap: () => { snap = true; } };
-function loop(t) { requestAnimationFrame(loop); if (game.manual) return; const raw = (t - last) / 1000; last = t; if (raw <= 0) return; tickGame(Math.min(raw, .05)); draw(); if (raw < .3) adapt(raw); }
+function loop(t) { requestAnimationFrame(loop); if (game.manual) return; const raw = (t - last) / 1000; last = t; if (raw <= 0) return; tickGame(Math.min(raw, .05)); draw(); if (App && fine < 6 && ++fine === 6) App.ok(); if (raw < .3) adapt(raw); }
 setTimeout(() => { quality(); setPaint(); slots(); loadTrack(); menuUI(); screen('menu'); requestAnimationFrame(t => { last = t; loop(t + 16); }); }, 30);
 }

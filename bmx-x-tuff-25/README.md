@@ -43,6 +43,12 @@ Tudo é gerado por código, sem fotos nem modelos baixados. Técnicas e onde fic
 
 O botão Gráficos tem três níveis. No automático, o jogo reduz a resolução e depois os efeitos se o aparelho não acompanhar.
 
+## Lançar uma versão
+
+O aplicativo baixa sozinho o conteúdo de `web/` deste repositório, primeiro do ramo `claude/determined-maxwell-a53a88` e também de `main`, e usa o número mais alto. Para lançar: mude `VERSION` em `web/game.js`, rode `python3 versao.py 43 4.3` e envie ao GitHub. Os aparelhos pegam a novidade ao abrir o jogo com internet.
+
+Cada arquivo é conferido por SHA-256, e uma versão que não abre é descartada. Quem pode gravar neste repositório pode mudar o jogo nos aparelhos. Só mudanças em `android/` exigem APK novo; se `web/` passar a depender delas, suba `MIN_APK` em `versao.py`. Não apague nem renomeie os dois ramos ao mesmo tempo, ou os aparelhos param de receber versões.
+
 ## Gerar o APK
 
     cd android && ./gradlew assembleRelease
