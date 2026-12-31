@@ -25,7 +25,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 h1{margin:0;font-size:clamp(30px,6vh,44px);line-height:.95;white-space:nowrap}
 #tracks{display:grid;gap:7px}
 #tracks button{display:grid;grid-template-columns:auto 1fr;column-gap:10px;text-align:left;padding:7px 14px;background:#2a2d32;border-radius:4px;line-height:1.3}
-#tracks b{font-size:18px}#tracks span{font-size:14px;color:#d3d6da}#tracks span{grid-area:2/1/3/3}#tracks em{text-align:right;align-self:center;font-style:normal;font-size:13px;color:#aeb3ba}
+#tracks b{font-size:18px}#tracks span{font-size:14px;color:#d3d6da}#tracks span{grid-area:2/1/3/3}#tracks [aria-checked=false] span{display:none}#tracks em{text-align:right;align-self:center;font-style:normal;font-size:13px;color:#aeb3ba}
 #tracks [aria-checked=true]{background:#e8480c}#tracks [aria-checked=true] :is(span,em){color:#fff}
 #paints{display:flex;gap:4px;flex-wrap:wrap;margin-left:-5px}
 #paints button{width:46px;height:46px;padding:0;background:none;border-radius:50%;display:grid;place-items:center}
@@ -128,7 +128,7 @@ h2{margin:0;font-size:34px;line-height:1.05}.box p{margin:0;color:#d3d6da}.res{d
 
 <script>addEventListener("error",function(){if(window.App&&!document.body.dataset.mode)App.broken()},true)</script>
 <script src="three.min.js"></script>
-<script src="world.js"></script>
+<script src="world.js"></script><script src="places.js"></script>
 <script src="rider.js"></script>
 <script src="post.js"></script>
 <script src="game.js"></script>

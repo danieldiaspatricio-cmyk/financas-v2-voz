@@ -57,3 +57,7 @@ Cada arquivo é conferido por SHA-256, e uma versão que não abre é descartada
 O resultado fica em `android/app/build/outputs/apk/release/`. O APK é assinado com uma chave de testes que está no repositório; para a Play Store, crie outra.
 
 Bibliotecas: three.js r160 (licença MIT).
+
+## Lugares reais
+
+`web/places.js` traz o Parque Ipanema (Ipatinga) e o Pico da Ibituruna (Governador Valadares). São recriações livres: os pontos marcantes seguem descrições públicas (lago com ilha, cata-vento e passarelas, seis quiosques, maria-fumaça, letreiro; capela-pedestal com N. Sra. das Graças, torre de TV, rampa de voo livre, Rio Doce), mas distâncias, cores e o traçado das pistas foram adaptados ao jogo.

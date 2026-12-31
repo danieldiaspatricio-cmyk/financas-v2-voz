@@ -5,7 +5,7 @@ const $ = id => document.getElementById(id), App = window.App || null; // App: p
 /* no aplicativo, o progresso também fica guardado fora da página e manda sobre o localStorage */
 if (App) try { const a = JSON.parse(App.all()); if (a._) { for (const k in a) if (k.startsWith('xtuff.')) localStorage.setItem(k, a[k]); } else { for (const k of Object.keys(localStorage)) if (k.startsWith('xtuff.')) App.put(k, localStorage.getItem(k)); App.put('_', '1'); } } catch { }
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('xtuff.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { const s = JSON.stringify(v); if (App) App.put('xtuff.' + k, s); localStorage.setItem('xtuff.' + k, s); } catch { } } };
-const VERSION = 'Versão 4.3', G = 9.81, opt = store.get('opt', { track: 4, paint: 0, sound: true, quality: 'auto' });
+const VERSION = 'Versão 4.4', G = 9.81, opt = store.get('opt', { track: 4, paint: 0, sound: true, quality: 'auto' });
 /* perfil, carteira e guarda-roupa */
 const gar = store.get('gar', null) || { pts: Object.keys(localStorage).filter(k => k.startsWith('xtuff.rec.')).reduce((a, k) => a + (store.get(k.slice(6), {}).score || 0), 0), own: [], sex: 'm', bike: 'viking', out: 'equipe', hel: opt.helmet ? 'cross' : 'enduro', kit: 'basico' }; gar.tr = gar.tr || ['hands', 'table', 'sup']; gar.duel = gar.duel || { by: 'time', n: 2, pl: [{ sex: 'm', paint: 0, bike: 'viking', out: 'equipe', hel: 'enduro' }, { sex: 'f', paint: 2, bike: 'viking', out: 'equipe', hel: 'cross' }] };
 const saveGar = () => store.set('gar', gar), owns = i => !i.price || gar.own.includes(i.id), nf = n => n.toLocaleString('pt-BR');
@@ -15,7 +15,7 @@ try { renderer = new THREE.WebGLRenderer({ canvas: $('gl'), antialias: true, pow
 catch (e) { $('load').textContent = 'Este aparelho não conseguiu iniciar os gráficos 3D (WebGL). Atualize o navegador ou o Android System WebView.'; throw e; }
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .9; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 let bike = null, B = CATALOG.bike[0]; const garage = {};
-const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(60, 1, .1, 4000);
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(60, 1, .1, 7000);
 const T = makeTextures(), world = new World(scene, renderer, T), rider = new Rider(T), root = new THREE.Group();
 root.rotation.order = 'YXZ'; root.add(rider.g);
 function setBike(it) { B = it; const b = garage[it.id] || (garage[it.id] = it.make()); if (b === bike) return; if (bike) root.remove(bike.g); bike = b; b.g.rotation.order = 'YXZ'; root.add(b.g); b.setCrank(Math.PI / 2); document.body.classList.toggle('eletrica', !!b.electric); }
@@ -240,7 +240,7 @@ const fmt = t => { const c = Math.floor(t * 100); return (c / 6000 | 0) + ':' + 
 function screen(n) { document.body.dataset.mode = n; mode = n; }
 const recs = id => store.get('rec.' + id, {});
 function menuUI() {
-  $('tracks').innerHTML = TRACKS.map((t, i) => { const r = recs(t.id); return `<button type="button" role="radio" id="t-${t.id}" data-i="${i}" aria-checked="${i === opt.track}"><b>${t.name}</b><span>${t.info}</span><em>${(t.len / 1000).toFixed(1).replace('.', ',')} km${r.time ? ' · recorde ' + fmt(r.time) + ' · ' + r.score + ' pts' : ''}</em></button>`; }).join('');
+  $('tracks').innerHTML = [5, 6, 0, 1, 2, 3, 4].map(i => { const t = TRACKS[i]; const r = recs(t.id); return `<button type="button" role="radio" id="t-${t.id}" data-i="${i}" aria-checked="${i === opt.track}"><b>${t.name}</b><span>${t.info}</span><em>${(t.len / 1000).toFixed(1).replace('.', ',')} km${r.time ? ' · recorde ' + fmt(r.time) + ' · ' + r.score + ' pts' : ''}</em></button>`; }).join('');
   $('paints').innerHTML = PAINTS.map(([n, c], i) => `<button type="button" role="radio" id="c-${i}" data-i="${i}" aria-checked="${i === opt.paint}" aria-label="${n}" title="${n}" style="--c:#${c.toString(16).padStart(6, '0')}"></button>`).join('');
   $('snd').setAttribute('aria-pressed', opt.sound); $('snd').textContent = opt.sound ? 'Som ligado' : 'Som desligado'; $('ql').textContent = 'Gráficos: ' + { auto: 'automático', alta: 'cinema', leve: 'leve', rapido: 'rápido' }[opt.quality]; $('cg').textContent = opt.natural ? 'Cor natural' : 'Cor de cinema'; $('paints').hidden = gar.bike !== 'viking'; $('shopb').querySelector('span').textContent = nf(gar.pts) + ' pontos'; for (const k of ['m', 'f']) $('sx-' + k).setAttribute('aria-checked', gar.sex === k); $('cg').disabled = opt.quality === 'leve';
 }
@@ -263,7 +263,7 @@ function shopUI() {
 function openShop() { trial = null; shopUI(); screen('shop'); $('items').scrollTop = 0; }
 function loadTrack() { world.load(TRACKS[opt.track]); C = world.course; const nt = TRACKS[opt.track].night; dustU.col.value.set(0xb59a76).multiplyScalar(nt ? .05 : 1); const sn = TRACKS[opt.track].snow; if (sn) dustU.col.value.set(0xf2f0f4); fall.visible = !!sn; lamp.visible = !!(nt || sn); lamp.intensity = nt ? 230 : sn ? 45 : 0; lampOn(); place(14, 0); snap = true; capture(); }
 /* reflexo do cenário real na pintura, no capacete e nos óculos */
-function capture() { if (world.fast) return; const pm = new THREE.PMREMGenerator(renderer); const fv = fall.visible; hideGhosts(); root.visible = dust.visible = drops.visible = fall.visible = false; world.sky.position.set(P.x, P.y + 1, -P.d); world.sky.scale.setScalar(20); if (world.mt) world.mt.position.set(P.x, P.y, -P.d); world.update(P.d, P.x, P.y); scene.position.set(-P.x, -P.y - 1.1, P.d); scene.updateMatrixWorld(true); const rt = pm.fromScene(scene, 0, .1, 4000); scene.position.set(0, 0, 0); scene.updateMatrixWorld(true); root.visible = dust.visible = drops.visible = true; fall.visible = fv; if (envRT) envRT.dispose(); envRT = rt; envMaps(); pm.dispose(); }
+function capture() { if (world.fast) return; const pm = new THREE.PMREMGenerator(renderer); const fv = fall.visible; hideGhosts(); root.visible = dust.visible = drops.visible = fall.visible = false; world.sky.position.set(P.x, P.y + 1, -P.d); world.sky.scale.setScalar(20); if (world.mt && !world.fixed) world.mt.position.set(P.x, P.y, -P.d); world.update(P.d, P.x, P.y); scene.position.set(-P.x, -P.y - 1.1, P.d); scene.updateMatrixWorld(true); const rt = pm.fromScene(scene, 0, .1, 7000); scene.position.set(0, 0, 0); scene.updateMatrixWorld(true); root.visible = dust.visible = drops.visible = true; fall.visible = fv; if (envRT) envRT.dispose(); envRT = rt; envMaps(); pm.dispose(); }
 let envRT = null; function envMaps() { if (envRT) for (const m of [...bike.shiny, bike.shinyRim, ...rider.m.shells, rider.m.lens, rider.m.armor, ...ghosts.filter(g => g && g.bike).flatMap(g => [...g.bike.shiny, g.bike.shinyRim, ...g.rider.m.shells, g.rider.m.lens, g.rider.m.armor])]) if (m.envMap !== envRT.texture) { m.envMap = envRT.texture; m.envMapIntensity = 1.15; m.needsUpdate = true; } }
 const save = () => store.set('opt', opt);
 $('tracks').onclick = e => { const b = e.target.closest('button'); if (!b || +b.dataset.i === opt.track) return; opt.track = +b.dataset.i; save(); loadTrack(); menuUI(); $(b.id).focus(); };
@@ -303,7 +303,7 @@ const myLook = () => ({ sex: gar.sex, paint: opt.paint, bike: gar.bike, out: gar
 const cleanLook = l => { l = l && typeof l === 'object' ? l : {}; return { sex: l.sex === 'f' ? 'f' : 'm', paint: PAINTS[l.paint] && Number.isInteger(l.paint) ? l.paint : 0, bike: itemOf('bike', l.bike).id, out: itemOf('out', l.out).id, hel: itemOf('hel', l.hel).id }; };
 const num = v => typeof v === 'number' && isFinite(v), tell = (o, id = -1, ex = -1) => Lan && Lan.send(id, ex, JSON.stringify(o));
 function leaveNet() { if (Lan && (net || roomT)) Lan.stop(); net = null; rooms.clear(); clearInterval(roomT); roomT = 0; document.body.classList.remove('lan'); }
-const PROTO = 2; // suba quando as mensagens entre aparelhos mudarem
+const PROTO = 3; // suba quando as mensagens entre aparelhos mudarem
 const rooms = new Map(); let roomT = 0, ip = ''; // ip deste aparelho, dado pela ponte
 /* código da sala: o fim do endereço do anfitrião; quem digita completa com o começo do próprio */
 const codeOf = a => a.includes(':') ? a : a.split('.')[3] || '';

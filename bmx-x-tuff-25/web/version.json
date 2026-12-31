@@ -1,13 +1,14 @@
 {
- "build": 43,
- "name": "4.3",
+ "build": 44,
+ "name": "4.4",
  "minApk": 6,
  "files": {
-  "game.js": "be2e3b0ef8debf3e7203aadd322189321c98602dd2b7265f6355a7610450d85e",
-  "index.html": "0f360abf2559553ab545d0a2dbbc9c77799b52709f6f148a8aab315208d4e6c9",
+  "game.js": "2d89d150978691790af5d591dabfd85ae638b91afda9885520d054bb687ab276",
+  "index.html": "0b47234f67c862a3e7a151dffc2a369c9f7cf00ab61dc9bea54b59b55ed94968",
+  "places.js": "1fa8700229560908f78a01613bacb45b3dc4c02c4ae1de1f7e4286029f907cab",
   "post.js": "561863c3a2fa9bd98449d3f034f7743c58c7646f9f952a0f178b1cf6c974734a",
   "rider.js": "deec3222c6e645f8840bf0f7875f2a92cc962e2227a8b7fd7c1aa3ac3e000eef",
   "three.min.js": "170c6789f43217c96b3170f4b42fafe135de7f7cd48497a4218f9757ee1d49fa",
-  "world.js": "6bdca82e3a6db9db0117435e4307ae01ba59c3e199b0a05247ddd1cf23cb6b6f"
+  "world.js": "d25d8b33955c5b6409599fdf63aae5707ade147a199384c83cf929d274ff283d"
  }
 }
