@@ -1,10 +1,10 @@
 {
- "build": 66,
- "name": "6.8",
+ "build": 67,
+ "name": "6.9",
  "minApk": 6,
  "files": {
-  "game.js": "a7196c4288077e97bcc33b6b93a9f14d64ba2834e710f097bc78913af96103fb",
-  "index.html": "d14371677f929cc4473a4713e31b9df9f9c418563c619a2d849dd86f4c92fcbc",
+  "game.js": "1b42d4974d87df27d6c8bf6ff76225d19172671eb2d0b2eb07b79e2ecee62117",
+  "index.html": "a83b0e84fdff9426b205ea99256b0205b5a7421d281342662605d2b4b98e82af",
   "three.min.js": "170c6789f43217c96b3170f4b42fafe135de7f7cd48497a4218f9757ee1d49fa"
  }
 }
